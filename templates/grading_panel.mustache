@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_sketch/grading_panel
+
+    Annotation passes beside the drawing: editable cards for graders, read-only feedback for students.
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"uniqid": "qtype-sketch-q1", "grader": {"iconplus": "", "iconrefresh": "", "modelurl": ""}, "haspasses": true,
+     "passes": [{"id": 1, "fullname": "Dr. Lena Weber", "color": "#d93025", "time": "11/12/26, 21:40",
+     "notes": "Ground connection missing.", "hasnotes": true, "canedit": true, "candelete": true, "pins": 1}],
+     "iconeye": "", "iconpen": "", "icontrash": ""}
+}}
+<aside class="qtype-sketch-panel" aria-labelledby="{{uniqid}}-panelheading" data-modelurl="{{grader.modelurl}}"
+       data-icon-eye="{{iconeye}}" data-icon-pen="{{iconpen}}" data-icon-trash="{{icontrash}}">
+    <div class="qtype-sketch-panel-head">
+        <h3 class="h6 m-0" id="{{uniqid}}-panelheading">{{#str}}annotationsheading, qtype_sketch{{/str}}</h3>
+        {{#grader}}
+        <button type="button" class="btn btn-link btn-sm p-0" data-action="refresh" title="{{#str}}refresh, qtype_sketch{{/str}}">
+            {{{iconrefresh}}}<span class="visually-hidden">{{#str}}refresh, qtype_sketch{{/str}}</span>
+        </button>
+        {{/grader}}
+    </div>
+    {{#grader}}
+    <button type="button" class="btn btn-primary w-100 mb-3" data-action="newpass">
+        {{{iconplus}}} {{#str}}newpass, qtype_sketch{{/str}}
+    </button>
+    {{/grader}}
+    <ol class="qtype-sketch-passes list-unstyled m-0" data-region="passes">
+        {{#passes}}
+        {{> qtype_sketch/pass_card}}
+        {{/passes}}
+    </ol>
+    <p class="qtype-sketch-empty small text-body-secondary m-0" data-region="nopasses" {{#haspasses}}hidden{{/haspasses}}>
+        {{#grader}}{{#str}}nopasses_grader, qtype_sketch{{/str}}{{/grader}}{{^grader}}{{#str}}nopasses, qtype_sketch{{/str}}{{/grader}}
+    </p>
+</aside>

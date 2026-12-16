@@ -1,0 +1,78 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace qtype_sketch;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use question_display_options;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
+
+/**
+ * Tests for the question definition.
+ *
+ * @package    qtype_sketch
+ * @category   test
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[CoversClass(\qtype_sketch_question::class)]
+final class question_test extends \advanced_testcase {
+
+    /**
+     * Completeness, summary and sameness.
+     */
+    public function test_responses(): void {
+        $this->resetAfterTest();
+        $q = \test_question_maker::make_question('sketch', 'plain');
+        $empty = ['answer' => '{"v":1,"items":[]}'];
+        $drawn = ['answer' => \qtype_sketch_test_helper::DRAWING];
+        $this->assertFalse($q->is_complete_response($empty));
+        $this->assertFalse($q->is_complete_response([]));
+        $this->assertTrue($q->is_complete_response($drawn));
+        $this->assertSame(get_string('pleasedraw', 'qtype_sketch'), $q->get_validation_error($empty));
+        $this->assertSame('', $q->get_validation_error($drawn));
+        $this->assertSame('Drawing: 1 strokes, 1 shapes, 1 labels', $q->summarise_response($drawn));
+        $this->assertNull($q->summarise_response($empty));
+        $this->assertTrue($q->is_same_response($drawn, $drawn));
+        $this->assertFalse($q->is_same_response($empty, $drawn));
+        $this->assertNull($q->get_correct_response());
+        $this->assertSame(['answer' => PARAM_RAW], $q->get_expected_data());
+    }
+
+    /**
+     * The model answer is only for graders or when the right answer is shown.
+     */
+    public function test_model_visibility(): void {
+        $this->resetAfterTest();
+        $options = new question_display_options();
+        $options->rightanswer = question_display_options::HIDDEN;
+        $options->manualcomment = question_display_options::VISIBLE;
+        $this->assertFalse(\qtype_sketch_question::may_see_model($options));
+        $options->manualcomment = question_display_options::EDITABLE;
+        $this->assertTrue(\qtype_sketch_question::may_see_model($options));
+        $options->manualcomment = question_display_options::HIDDEN;
+        $options->rightanswer = question_display_options::VISIBLE;
+        $this->assertTrue(\qtype_sketch_question::may_see_model($options));
+    }
+}

@@ -1,0 +1,538 @@
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Grading view: annotation passes, model comparison and stroke replay.
+ *
+ * Each teacher draws in their own pass. Changes save themselves a moment after the last stroke or keystroke,
+ * with the last known modification time, so a pass edited in two places reports the conflict instead of losing
+ * work. Other graders' passes appear with Refresh.
+ *
+ * @module     qtype_sketch/annotations
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import Ajax from 'core/ajax';
+import Notification from 'core/notification';
+import Templates from 'core/templates';
+import Pending from 'core/pending';
+import {add as addToast} from 'core/toast';
+import {getStrings} from 'core/str';
+import Sketchpad from 'qtype_sketch/sketchpad';
+import {parse, serialise, svgEl, renderInto} from 'qtype_sketch/model';
+import {setup as setupView} from 'qtype_sketch/view';
+import {bindToolbar, bindKeys} from 'qtype_sketch/editor';
+
+/** @type {string[]} Strings used by the grading view. */
+const STRINGS = ['saving', 'saved', 'errorconflict', 'conflicttitle', 'deletepass_confirm', 'deletepass', 'passdeleted',
+    'passcreated', 'replaypause', 'strokereplay', 'onion_value', 'pinsone', 'pinsmany'];
+
+/** @type {number} Delay before saving after the last change, in ms. */
+const SAVE_DELAY = 1200;
+
+/**
+ * Calls one web service.
+ *
+ * @param {string} methodname
+ * @param {Object} args
+ * @returns {Promise}
+ */
+const call = (methodname, args) => Ajax.call([{methodname, args}])[0];
+
+/**
+ * The grading view of one attempt.
+ */
+class Grading {
+
+    /**
+     * Constructor.
+     *
+     * @param {HTMLElement} root
+     */
+    constructor(root) {
+        this.root = root;
+        this.config = JSON.parse(root.dataset.config || '{}');
+        this.qaid = this.config.qaid;
+        this.svg = root.querySelector('[data-region="viewport"] svg');
+        this.viewport = root.querySelector('[data-region="viewport"]');
+        this.width = Number(root.dataset.width);
+        this.height = Number(root.dataset.height);
+        this.passes = new Map(JSON.parse(root.dataset.passes || '[]').map((p) => [p.id, p]));
+        this.studentLayer = this.svg.querySelector('.qtype-sketch-student');
+        this.studentItems = [];
+        this.editing = null;
+        this.pad = null;
+        this.timers = new Map();
+        this.toolbar = root.querySelector('.qtype-sketch-toolbar--grading');
+        this.list = root.querySelector('[data-region="passes"]');
+    }
+
+    /**
+     * Wires everything up.
+     */
+    async start() {
+        const values = await getStrings(STRINGS.map((key) => ({key, component: 'qtype_sketch'})));
+        this.strings = Object.fromEntries(STRINGS.map((key, i) => [key, values[i]]));
+
+        // The student layer was painted by the server; rebuild its item list from the stored answer for replay.
+        this.studentItems = parse(this.root.dataset.student || '');
+        this.view = setupView(this.root, this.svg, this.width, this.height, {onGesture: () => this.pad?.cancel()});
+        const {select} = bindToolbar(this.toolbar, () => this.pad);
+        this.selectTool = select;
+        bindKeys(this.root, () => this.pad);
+        this.setupOnion();
+        this.setupReplay();
+
+        this.root.addEventListener('click', (e) => this.click(e));
+        this.list.addEventListener('input', (e) => {
+            const notes = e.target.closest('[data-region="notes"]');
+            if (notes) {
+                const id = Number(notes.closest('[data-pass-id]').dataset.passId);
+                this.passes.get(id).notes = notes.value;
+                this.scheduleSave(id, {notes: true});
+            }
+        });
+    }
+
+    /**
+     * Button clicks.
+     *
+     * @param {MouseEvent} e
+     */
+    click(e) {
+        const button = e.target.closest('[data-action]');
+        if (!button || !this.root.contains(button)) {
+            return;
+        }
+        const card = button.closest('[data-pass-id]');
+        const id = card ? Number(card.dataset.passId) : null;
+        switch (button.dataset.action) {
+            case 'newpass':
+                this.newPass(button);
+                break;
+            case 'editpass':
+                this.toggleEdit(id);
+                break;
+            case 'togglepass':
+                this.toggleVisible(id, button);
+                break;
+            case 'deletepass':
+                this.deletePass(id);
+                break;
+            case 'refresh':
+                this.refresh();
+                break;
+            case 'replay':
+                this.playReplay();
+                break;
+        }
+    }
+
+    /**
+     * The SVG group of a pass, created when missing.
+     *
+     * @param {Object} pass
+     * @returns {SVGGElement}
+     */
+    group(pass) {
+        let group = this.svg.querySelector(`.qtype-sketch-annotation[data-annotation-id="${pass.id}"]`);
+        if (!group) {
+            group = svgEl('g', {'class': 'qtype-sketch-annotation', 'data-annotation-id': pass.id,
+                style: `--qtype-sketch-pass:${pass.color}`});
+            this.svg.append(group);
+        }
+        return group;
+    }
+
+    /**
+     * Template context of a pass card.
+     *
+     * @param {Object} pass
+     * @returns {Object}
+     */
+    cardContext(pass) {
+        const icons = this.root.querySelector('.qtype-sketch-panel');
+        const pins = parse(pass.drawing).filter((i) => i.k === 'pin').length;
+        return {...pass, time: pass.timestr, hasnotes: pass.notes.trim() !== '', pins,
+            pinslabel: (pins === 1 ? this.strings.pinsone : this.strings.pinsmany).replace('{$a}', String(pins)),
+            grader: {qaid: this.qaid},
+            iconeye: icons.dataset.iconEye, iconpen: icons.dataset.iconPen, icontrash: icons.dataset.iconTrash};
+    }
+
+    /**
+     * Adds or replaces a pass card.
+     *
+     * @param {Object} pass
+     */
+    async renderCard(pass) {
+        const {html, js} = await Templates.renderForPromise('qtype_sketch/pass_card', this.cardContext(pass));
+        const old = this.list.querySelector(`[data-pass-id="${pass.id}"]`);
+        if (old) {
+            Templates.replaceNode(old, html, js);
+        } else {
+            Templates.appendNodeContents(this.list, html, js);
+        }
+        this.root.querySelector('[data-region="nopasses"]').hidden = this.passes.size > 0;
+    }
+
+    /**
+     * Starts a new pass and opens it for drawing.
+     *
+     * @param {HTMLButtonElement} button
+     */
+    async newPass(button) {
+        const pending = new Pending('qtype_sketch/annotations:newpass');
+        button.disabled = true;
+        try {
+            const pass = await call('qtype_sketch_save_annotation', {questionattemptid: this.qaid});
+            this.passes.set(pass.id, pass);
+            this.group(pass);
+            await this.renderCard(pass);
+            this.toggleEdit(pass.id);
+            addToast(this.strings.passcreated);
+        } catch (error) {
+            Notification.exception(error);
+        } finally {
+            button.disabled = false;
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Opens or closes a pass for drawing.
+     *
+     * @param {number} id
+     */
+    toggleEdit(id) {
+        const wasEditing = this.editing;
+        if (this.pad) {
+            this.flush(this.editing);
+            this.pad.disable();
+            this.pad = null;
+            this.editing = null;
+        }
+        this.list.querySelectorAll('[data-action="editpass"]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        this.list.querySelectorAll('[data-pass-id]').forEach((c) => c.classList.remove('qtype-sketch-pass--active'));
+        const tools = this.toolbar.querySelectorAll('[data-tool]');
+        if (wasEditing === id || !this.passes.get(id)?.canedit) {
+            tools.forEach((t) => {
+                t.disabled = true;
+            });
+            this.selectTool(null);
+            return;
+        }
+        const pass = this.passes.get(id);
+        const group = this.group(pass);
+        group.style.display = '';
+        this.editing = id;
+        this.pad = new Sketchpad({
+            svg: this.svg, layer: group, viewport: this.viewport, width: this.width, height: this.height,
+            grid: this.config.grid || 25, prefix: `${this.root.id}-a${id}`, items: parse(pass.drawing),
+            passColour: pass.color,
+            onChange: (items) => {
+                pass.drawing = serialise(items);
+                this.view.refresh();
+                this.scheduleSave(id, {drawing: true});
+            },
+        });
+        this.pad.colour = pass.color;
+        const colour = this.toolbar.querySelector('[data-region="colour"]');
+        if (colour) {
+            colour.value = pass.color;
+        }
+        tools.forEach((t) => {
+            t.disabled = false;
+        });
+        this.selectTool(this.toolbar.querySelector('[data-tool="pen"]'));
+        this.pad.enable();
+        const card = this.list.querySelector(`[data-pass-id="${id}"]`);
+        card.classList.add('qtype-sketch-pass--active');
+        card.querySelector('[data-action="editpass"]')?.setAttribute('aria-pressed', 'true');
+    }
+
+    /**
+     * Shows or hides a pass.
+     *
+     * @param {number} id
+     * @param {HTMLButtonElement} button
+     */
+    toggleVisible(id, button) {
+        const visible = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        this.group(this.passes.get(id)).style.display = visible ? '' : 'none';
+    }
+
+    /**
+     * Saves a pass a moment after the last change.
+     *
+     * @param {number} id
+     * @param {Object} what {drawing: bool, notes: bool}
+     */
+    scheduleSave(id, what) {
+        const entry = this.timers.get(id) || {what: {}, timer: null, pending: null};
+        Object.assign(entry.what, what);
+        window.clearTimeout(entry.timer);
+        entry.pending?.resolve();
+        entry.pending = new Pending('qtype_sketch/annotations:save');
+        entry.timer = window.setTimeout(() => this.save(id), SAVE_DELAY);
+        this.timers.set(id, entry);
+        this.setSaveState(id, this.strings.saving);
+    }
+
+    /**
+     * Saves now if a save is waiting.
+     *
+     * @param {number|null} id
+     */
+    flush(id) {
+        if (id !== null && this.timers.has(id)) {
+            window.clearTimeout(this.timers.get(id).timer);
+            this.save(id);
+        }
+    }
+
+    /**
+     * Sends the changed parts of a pass.
+     *
+     * @param {number} id
+     */
+    async save(id) {
+        const entry = this.timers.get(id);
+        this.timers.delete(id);
+        const pass = this.passes.get(id);
+        if (!entry || !pass) {
+            entry?.pending?.resolve();
+            return;
+        }
+        const args = {questionattemptid: this.qaid, annotationid: id, expectedmodified: pass.timemodified};
+        if (entry.what.drawing) {
+            args.drawing = pass.drawing;
+        }
+        if (entry.what.notes) {
+            args.notes = pass.notes;
+        }
+        try {
+            const saved = await call('qtype_sketch_save_annotation', args);
+            pass.timemodified = saved.timemodified;
+            pass.timestr = saved.timestr;
+            const card = this.list.querySelector(`[data-pass-id="${id}"]`);
+            card.querySelector('[data-region="passtime"]').textContent = saved.timestr;
+            this.setSaveState(id, this.strings.saved);
+        } catch (error) {
+            this.setSaveState(id, '');
+            if (error.errorcode === 'errorconflict') {
+                Notification.alert(this.strings.conflicttitle, this.strings.errorconflict);
+            } else {
+                Notification.exception(error);
+            }
+        } finally {
+            entry.pending?.resolve();
+        }
+    }
+
+    /**
+     * Updates the small save status under a card's notes.
+     *
+     * @param {number} id
+     * @param {string} text
+     */
+    setSaveState(id, text) {
+        const state = this.list.querySelector(`[data-pass-id="${id}"] [data-region="savestate"]`);
+        if (state) {
+            state.textContent = text;
+        }
+    }
+
+    /**
+     * Deletes a pass after confirmation.
+     *
+     * @param {number} id
+     */
+    async deletePass(id) {
+        try {
+            await Notification.deleteCancelPromise(this.strings.deletepass, this.strings.deletepass_confirm);
+        } catch {
+            return;
+        }
+        const pending = new Pending('qtype_sketch/annotations:delete');
+        try {
+            if (this.editing === id) {
+                window.clearTimeout(this.timers.get(id)?.timer);
+                this.timers.delete(id);
+                this.toggleEdit(id);
+            }
+            await call('qtype_sketch_delete_annotation', {annotationid: id});
+            this.group(this.passes.get(id)).remove();
+            this.list.querySelector(`[data-pass-id="${id}"]`)?.remove();
+            this.passes.delete(id);
+            this.root.querySelector('[data-region="nopasses"]').hidden = this.passes.size > 0;
+            addToast(this.strings.passdeleted);
+        } catch (error) {
+            Notification.exception(error);
+        } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Reloads all passes, keeping the one being edited.
+     */
+    async refresh() {
+        const pending = new Pending('qtype_sketch/annotations:refresh');
+        try {
+            this.flush(this.editing);
+            const result = await call('qtype_sketch_get_annotations', {questionattemptid: this.qaid});
+            const ids = new Set(result.passes.map((p) => p.id));
+            [...this.passes.keys()].filter((id) => !ids.has(id) && id !== this.editing).forEach((id) => {
+                this.group(this.passes.get(id)).remove();
+                this.list.querySelector(`[data-pass-id="${id}"]`)?.remove();
+                this.passes.delete(id);
+            });
+            for (const pass of result.passes) {
+                if (pass.id === this.editing) {
+                    continue;
+                }
+                this.passes.set(pass.id, pass);
+                renderInto(this.group(pass), parse(pass.drawing), {width: this.width, height: this.height,
+                    prefix: `${this.root.id}-a${pass.id}`, passColour: pass.color});
+                await this.renderCard(pass);
+            }
+        } catch (error) {
+            Notification.exception(error);
+        } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Model solution behind the student's work, blended with a slider.
+     */
+    setupOnion() {
+        const slider = this.root.querySelector('[data-region="onion"]');
+        const url = this.root.querySelector('.qtype-sketch-panel')?.dataset.modelurl;
+        if (!slider || !url) {
+            return;
+        }
+        const image = svgEl('image', {href: url, x: 0, y: 0, width: this.width, height: this.height,
+            preserveAspectRatio: 'xMidYMid meet', 'class': 'qtype-sketch-model', opacity: 0});
+        this.studentLayer.before(image);
+        slider.addEventListener('input', () => {
+            const value = Number(slider.value);
+            image.setAttribute('opacity', String(1 - value / 100));
+            this.studentLayer.setAttribute('opacity', String(Math.max(0.15, value / 100)));
+            slider.setAttribute('aria-valuetext', this.strings.onion_value.replace('{$a}', String(value)));
+        });
+    }
+
+    /**
+     * Stroke replay: shows the student's drawing in the order it was made.
+     */
+    setupReplay() {
+        this.replay = this.root.querySelector('[data-region="replay"]');
+        if (!this.replay) {
+            return;
+        }
+        this.replay.addEventListener('input', () => {
+            this.stopReplay();
+            this.showReplay(Number(this.replay.value));
+        });
+    }
+
+    /**
+     * Draws the first part of the student's work.
+     *
+     * @param {number} percent
+     */
+    showReplay(percent) {
+        const count = Math.round(this.studentItems.length * percent / 100);
+        renderInto(this.studentLayer, this.studentItems.slice(0, count), {width: this.width, height: this.height,
+            prefix: `${this.root.id}-r`});
+    }
+
+    /**
+     * Plays the replay from the start, or pauses it.
+     */
+    playReplay() {
+        const label = this.root.querySelector('[data-region="replaylabel"]');
+        if (this.playing) {
+            this.stopReplay();
+            return;
+        }
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const duration = Math.min(12000, Math.max(3000, this.studentItems.length * 60));
+        const resumeAt = Number(this.replay.value) >= 100 ? 0 : Number(this.replay.value);
+        const start = window.performance.now() - resumeAt * duration / 100;
+        label.textContent = this.strings.replaypause;
+        this.playing = true;
+        let lastStep = -1;
+        const tick = (now) => {
+            if (!this.playing) {
+                return;
+            }
+            let percent = Math.min(100, (now - start) / duration * 100);
+            if (reduced) {
+                // Without motion: advance in tenths rather than continuously.
+                percent = Math.floor(percent / 10) * 10;
+            }
+            if (percent !== lastStep) {
+                lastStep = percent;
+                this.replay.value = String(Math.round(percent));
+                this.showReplay(percent);
+            }
+            if (percent >= 100) {
+                this.stopReplay();
+                return;
+            }
+            this.frame = window.requestAnimationFrame(tick);
+        };
+        this.frame = window.requestAnimationFrame(tick);
+    }
+
+    /**
+     * Stops a running replay.
+     */
+    stopReplay() {
+        this.playing = false;
+        window.cancelAnimationFrame(this.frame);
+        const label = this.root.querySelector('[data-region="replaylabel"]');
+        if (label) {
+            label.textContent = this.strings.strokereplay;
+        }
+    }
+}
+
+/**
+ * Starts the grading view.
+ *
+ * @param {string} selector The widget.
+ */
+export const init = async(selector) => {
+    const root = document.querySelector(selector);
+    if (!root || root.dataset.initialised) {
+        return;
+    }
+    root.dataset.initialised = '1';
+    const pending = new Pending('qtype_sketch/annotations:init');
+    try {
+        await new Grading(root).start();
+    } catch (error) {
+        Notification.exception(error);
+    } finally {
+        pending.resolve();
+    }
+};
+

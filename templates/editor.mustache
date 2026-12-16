@@ -1,0 +1,141 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_sketch/editor
+
+    The drawing widget of one question attempt. The server paints the whole picture into the viewport; the
+    editor (attempt) and grading modules take it over when JavaScript runs.
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"uniqid": "qtype-sketch-q1", "mode": "attempt", "editable": true, "inputname": "q1:1_answer",
+     "answer": "{\"v\":1,\"items\":[]}", "width": 900, "height": 600,
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 900 600\"></svg>",
+     "tools": [{"name": "pen", "label": "Pen", "icon": ""}], "toggles": [{"name": "grid_snap", "label": "Snap to grid", "icon": ""}],
+     "hastools": true, "hasstamps": true, "stamps": [{"symbol": "Ω"}], "ghost": "", "config": "{}", "iconundo": "", "iconredo": "",
+     "iconzoomin": "", "iconzoomout": "", "iconfullscreen": "", "iconpan": "", "iconfit": "", "showpasses": false, "grader": null, "passes": [],
+     "haspasses": false, "passesjson": "[]", "iconeye": "", "iconpen": "", "icontrash": ""}
+}}
+<div class="qtype-sketch qtype-sketch--{{mode}}" id="{{uniqid}}" data-region="qtype-sketch" data-mode="{{mode}}"
+     data-width="{{width}}" data-height="{{height}}" data-config="{{config}}" data-ghost="{{ghost}}" data-passes="{{passesjson}}"
+     data-student="{{answer}}">
+    {{#editable}}
+    <div class="qtype-sketch-toolbar" role="toolbar" aria-label="{{#str}}toolbar, qtype_sketch{{/str}}" aria-controls="{{uniqid}}-viewport">
+        {{#hastools}}
+        <div class="qtype-sketch-group" role="group" aria-label="{{#str}}tools, qtype_sketch{{/str}}">
+            {{#tools}}
+            <button type="button" class="qtype-sketch-tool" data-tool="{{name}}" aria-pressed="false" title="{{label}}">
+                {{{icon}}}<span class="qtype-sketch-tool-label">{{label}}</span>
+            </button>
+            {{/tools}}
+        </div>
+        <div class="qtype-sketch-group" role="group" aria-label="{{#str}}style, qtype_sketch{{/str}}">
+            <label class="qtype-sketch-colour" title="{{#str}}colour, qtype_sketch{{/str}}">
+                <span class="visually-hidden">{{#str}}colour, qtype_sketch{{/str}}</span>
+                <input type="color" class="form-control form-control-color" data-region="colour" value="#1d4ed8">
+            </label>
+            <label class="visually-hidden" for="{{uniqid}}-width">{{#str}}strokewidth, qtype_sketch{{/str}}</label>
+            <select class="form-select form-select-sm qtype-sketch-width" id="{{uniqid}}-width" data-region="width">
+                <option value="2">{{#str}}width_fine, qtype_sketch{{/str}}</option>
+                <option value="4" selected>{{#str}}width_medium, qtype_sketch{{/str}}</option>
+                <option value="8">{{#str}}width_bold, qtype_sketch{{/str}}</option>
+            </select>
+            {{#toggles}}
+            <button type="button" class="qtype-sketch-tool" data-switch="{{name}}" aria-pressed="false" title="{{label}}">
+                {{{icon}}}<span class="qtype-sketch-tool-label">{{label}}</span>
+            </button>
+            {{/toggles}}
+        </div>
+        {{/hastools}}
+        <div class="qtype-sketch-group" role="group" aria-label="{{#str}}history, qtype_sketch{{/str}}">
+            <button type="button" class="qtype-sketch-tool" data-action="undo" disabled title="{{#str}}undo, qtype_sketch{{/str}}">
+                {{{iconundo}}}<span class="qtype-sketch-tool-label">{{#str}}undo, qtype_sketch{{/str}}</span>
+            </button>
+            <button type="button" class="qtype-sketch-tool" data-action="redo" disabled title="{{#str}}redo, qtype_sketch{{/str}}">
+                {{{iconredo}}}<span class="qtype-sketch-tool-label">{{#str}}redo, qtype_sketch{{/str}}</span>
+            </button>
+        </div>
+        {{> qtype_sketch/view_controls}}
+        {{#hasstamps}}
+        <div class="qtype-sketch-stamps" data-region="stamps" hidden role="group" aria-label="{{#str}}tool_stamps, qtype_sketch{{/str}}">
+            {{#stamps}}<button type="button" class="qtype-sketch-stamp" data-stamp="{{symbol}}" aria-pressed="false">{{symbol}}</button>{{/stamps}}
+        </div>
+        {{/hasstamps}}
+    </div>
+    {{/editable}}
+    {{#grader}}
+    <div class="qtype-sketch-toolbar qtype-sketch-toolbar--grading" role="toolbar" aria-label="{{#str}}annotationtools, qtype_sketch{{/str}}">
+        <div class="qtype-sketch-group" role="group" aria-label="{{#str}}annotationtools, qtype_sketch{{/str}}" data-region="annotationtools">
+            {{#tools}}
+            <button type="button" class="qtype-sketch-tool" data-tool="{{name}}" aria-pressed="false" title="{{label}}" disabled>
+                {{{icon}}}<span class="qtype-sketch-tool-label">{{label}}</span>
+            </button>
+            {{/tools}}
+        </div>
+        {{> qtype_sketch/view_controls}}
+    </div>
+    <div class="qtype-sketch-compare">
+        {{#hasmodel}}
+        <div class="qtype-sketch-onion">
+            <label for="{{uniqid}}-onion" class="fw-semibold">{{#str}}onionskin, qtype_sketch{{/str}}</label>
+            <span class="small text-body-secondary">{{#str}}modelsolution, qtype_sketch{{/str}}</span>
+            <input type="range" class="form-range" id="{{uniqid}}-onion" data-region="onion" min="0" max="100" value="100"
+                   aria-valuetext="{{#str}}onion_student, qtype_sketch{{/str}}">
+            <span class="small text-body-secondary">{{#str}}studentwork, qtype_sketch{{/str}}</span>
+        </div>
+        {{/hasmodel}}
+        <div class="qtype-sketch-replay">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="replay">
+                {{{iconplay}}} <span data-region="replaylabel">{{#str}}strokereplay, qtype_sketch{{/str}}</span>
+            </button>
+            <label for="{{uniqid}}-replay" class="visually-hidden">{{#str}}replayposition, qtype_sketch{{/str}}</label>
+            <input type="range" class="form-range" id="{{uniqid}}-replay" data-region="replay" min="0" max="100" value="100">
+        </div>
+    </div>
+    {{/grader}}
+    {{^editable}}{{^grader}}
+    <div class="qtype-sketch-toolbar" role="toolbar" aria-label="{{#str}}view, qtype_sketch{{/str}}">
+        {{> qtype_sketch/view_controls}}
+    </div>
+    {{/grader}}{{/editable}}
+    <div class="qtype-sketch-body">
+        <div class="qtype-sketch-stage">
+            <div class="qtype-sketch-viewport" id="{{uniqid}}-viewport" data-region="viewport" tabindex="0"
+                 aria-label="{{#str}}canvas, qtype_sketch{{/str}}" {{#editable}}aria-describedby="{{uniqid}}-help"{{/editable}}>
+                {{{svg}}}
+            </div>
+            <div class="qtype-sketch-navigator" data-region="navigator" hidden aria-hidden="true">
+                <div class="qtype-sketch-navigator-thumb" data-region="navthumb"></div>
+                <div class="qtype-sketch-navigator-view" data-region="navview"></div>
+            </div>
+            <div class="qtype-sketch-statusbar">
+                <span>{{#str}}canvasinfo, qtype_sketch, { "width": {{width}}, "height": {{height}} }{{/str}}</span>
+                <span data-region="zoomlabel" aria-hidden="true">100%</span>
+                <span class="qtype-sketch-status" data-region="status" role="status" aria-live="polite"></span>
+            </div>
+            {{#editable}}<p class="visually-hidden" id="{{uniqid}}-help">{{#str}}canvashelp, qtype_sketch{{/str}}</p>{{/editable}}
+        </div>
+        {{#showpasses}}
+        {{> qtype_sketch/grading_panel}}
+        {{/showpasses}}
+    </div>
+    {{#editable}}
+    <input type="hidden" name="{{inputname}}" value="{{answer}}" data-region="answer">
+    {{/editable}}
+</div>

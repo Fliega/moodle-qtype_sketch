@@ -1,0 +1,106 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace qtype_sketch;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
+require_once($CFG->dirroot . '/question/format/xml/format.php');
+
+/**
+ * Tests for saving, loading, exporting and importing sketch questions.
+ *
+ * @package    qtype_sketch
+ * @category   test
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[CoversClass(\qtype_sketch::class)]
+final class question_type_test extends \advanced_testcase {
+
+    /**
+     * Creates a question through the generator.
+     *
+     * @param array $overrides
+     * @return \stdClass
+     */
+    private function create(array $overrides = []): \stdClass {
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        return $generator->create_question('sketch', 'plain', ['category' => $category->id] + $overrides);
+    }
+
+    /**
+     * Options are saved and loaded; manual grading.
+     */
+    public function test_save_and_load(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $question = $this->create(['canvaswidth' => 5000, 'bgtemplate' => 'dotgrid']);
+        $loaded = \question_bank::load_question_data($question->id);
+        $this->assertSame(4000, (int)$loaded->options->canvaswidth);
+        $this->assertSame('dotgrid', $loaded->options->bgtemplate);
+        $this->assertTrue(\question_bank::get_qtype('sketch')->is_manual_graded());
+        $definition = \question_bank::load_question($question->id);
+        $this->assertSame(600, $definition->canvasheight);
+    }
+
+    /**
+     * Tools hidden by the site keep the teacher's earlier choice.
+     */
+    public function test_hidden_tools_are_preserved(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $question = $this->create();
+        set_config('sitetools', 'pen,text', 'qtype_sketch');
+        $form = (new \qtype_sketch_test_helper())->get_sketch_question_form_data_plain();
+        $form->id = $question->id;
+        $form->context = \context::instance_by_id($question->contextid);
+        $form->tools = ['pen' => 1, 'text' => 0];
+        \question_bank::get_qtype('sketch')->save_question_options($form);
+        $tools = explode(',', $DB->get_field('qtype_sketch_options', 'enabledtools', ['questionid' => $question->id]));
+        $this->assertContains('pen', $tools);
+        $this->assertNotContains('text', $tools);
+        $this->assertContains('highlighter', $tools);
+        $this->assertSame(['pen'], \qtype_sketch\local\tools::effective(implode(',', $tools)));
+    }
+
+    /**
+     * Moodle XML round trip.
+     */
+    public function test_xml_round_trip(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $question = $this->create(['canvasheight' => 750]);
+        $data = \question_bank::load_question_data($question->id);
+        $format = new \qformat_xml();
+        $xml = $format->writequestion($data);
+        $this->assertStringContainsString('<canvasheight>750</canvasheight>', $xml);
+        $parsed = $format->try_importing_using_qtypes(xmlize($xml)['question'], null, null, 'sketch');
+        $this->assertSame('sketch', $parsed->qtype);
+        $this->assertSame(750, $parsed->canvasheight);
+        $this->assertSame($data->options->enabledtools, $parsed->enabledtools);
+    }
+}

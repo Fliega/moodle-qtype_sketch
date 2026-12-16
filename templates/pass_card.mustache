@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_sketch/pass_card
+
+    One annotation pass: author, time, layer and edit controls, notes.
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"id": 1, "fullname": "Prof. James Carter", "color": "#188038", "time": "11/12/26, 21:44",
+     "notes": "Good use of Ohm's law.", "hasnotes": true, "canedit": false, "candelete": false, "pins": 2, "pinslabel": "2 pins",
+     "grader": {"qaid": 5}, "iconeye": "", "iconpen": "", "icontrash": ""}
+}}
+<li class="qtype-sketch-pass" data-region="pass" data-pass-id="{{id}}" style="--qtype-sketch-pass: {{color}}">
+    <div class="qtype-sketch-pass-head">
+        <span class="qtype-sketch-pass-dot" aria-hidden="true"></span>
+        <span class="qtype-sketch-pass-author">{{fullname}}</span>
+        <span class="qtype-sketch-pass-time" data-region="passtime">{{time}}</span>
+        {{#pins}}<span class="badge rounded-pill qtype-sketch-pass-pins">{{pinslabel}}</span>{{/pins}}
+        {{#grader}}
+        <span class="qtype-sketch-pass-actions">
+            <button type="button" class="qtype-sketch-icon-btn" data-action="togglepass" aria-pressed="true"
+                    title="{{#str}}togglepass, qtype_sketch{{/str}}">{{{iconeye}}}<span class="visually-hidden">{{#str}}togglepass, qtype_sketch{{/str}}</span></button>
+            {{#canedit}}
+            <button type="button" class="qtype-sketch-icon-btn" data-action="editpass" aria-pressed="false"
+                    title="{{#str}}editpass, qtype_sketch{{/str}}">{{{iconpen}}}<span class="visually-hidden">{{#str}}editpass, qtype_sketch{{/str}}</span></button>
+            {{/canedit}}
+            {{#candelete}}
+            <button type="button" class="qtype-sketch-icon-btn" data-action="deletepass"
+                    title="{{#str}}deletepass, qtype_sketch{{/str}}">{{{icontrash}}}<span class="visually-hidden">{{#str}}deletepass, qtype_sketch{{/str}}</span></button>
+            {{/candelete}}
+        </span>
+        {{/grader}}
+    </div>
+    {{#grader}}{{#canedit}}
+    <label class="visually-hidden" for="qtype-sketch-notes-{{id}}">{{#str}}notes, qtype_sketch{{/str}}</label>
+    <textarea class="form-control form-control-sm qtype-sketch-pass-notes" id="qtype-sketch-notes-{{id}}" data-region="notes"
+              rows="3" maxlength="5000" placeholder="{{#str}}notes_placeholder, qtype_sketch{{/str}}">{{notes}}</textarea>
+    <span class="qtype-sketch-pass-saved small text-body-secondary" data-region="savestate" role="status" aria-live="polite"></span>
+    {{/canedit}}{{/grader}}
+    {{^grader}}{{#hasnotes}}<p class="qtype-sketch-pass-text">{{notes}}</p>{{/hasnotes}}{{/grader}}
+    {{#grader}}{{^canedit}}{{#hasnotes}}<p class="qtype-sketch-pass-text">{{notes}}</p>{{/hasnotes}}{{/canedit}}{{/grader}}
+</li>

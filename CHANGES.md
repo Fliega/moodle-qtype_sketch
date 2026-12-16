@@ -1,0 +1,29 @@
+<!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
+# Changes
+
+## 1.0.2 (2026-12-12)
+
+- Fixed: Fit could keep resizing the drawing, or jump back to 100 %, with classic scrollbars (Windows). Fit now stays fitted, and scrollbars appearing no longer count as a layout change.
+
+## 1.0.1 (2026-12-12)
+
+- Fixed: starting or saving an annotation pass failed with a type error ("must be of type int, string given").
+- Drawings larger than the available space open in a scrollable window instead of being shrunk below 75 %.
+- Move view tool, Space or middle-button dragging, two-finger pan and pinch zoom, Ctrl and wheel zoom, and a Fit button.
+- Navigator in the corner showing the visible part of a large drawing.
+- The view adapts when the quiz navigation drawer or another page drawer opens or closes.
+- Review pages get the same zoom, Fit, Move view and full screen controls.
+
+## 1.0.0 (2026-12-11)
+
+First release for Moodle 5.0 to 5.3.
+
+- Vector drawing question with pen (pressure), highlighter, rubber, object eraser, line, arrow, rectangle, ellipse, text and symbols.
+- Auto-beautify, snap to grid, zoom from 50 % to 300 %, full screen.
+- Blank, grid, dotted and lined paper; background image; model solution.
+- Site and question level tool governance.
+- Quiz autosave integration and local draft recovery.
+- "Each attempt builds on the last" support with a faint previous drawing.
+- Multi-teacher annotation passes with pins, notes, layer visibility and conflict detection.
+- Model comparison slider and stroke replay for graders.
+- Events, privacy provider, backup and restore of questions and annotation passes, Moodle XML import and export, cleanup task.

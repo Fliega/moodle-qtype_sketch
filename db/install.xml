@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/sketch/db" VERSION="20261211" COMMENT="XMLDB file for qtype_sketch. Copyright 2026 Fliega (https://github.com/Fliega), GNU GPL v3 or later."
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_sketch_options" COMMENT="Settings of each sketch question.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The question these options belong to."/>
+        <FIELD NAME="canvaswidth" TYPE="int" LENGTH="6" NOTNULL="true" DEFAULT="900" SEQUENCE="false" COMMENT="Drawing area width in px, 200 to 4000."/>
+        <FIELD NAME="canvasheight" TYPE="int" LENGTH="6" NOTNULL="true" DEFAULT="600" SEQUENCE="false" COMMENT="Drawing area height in px, 200 to 4000."/>
+        <FIELD NAME="bgtemplate" TYPE="char" LENGTH="32" NOTNULL="true" DEFAULT="blank" SEQUENCE="false" COMMENT="blank, grid, dotgrid or lined."/>
+        <FIELD NAME="enabledtools" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Comma-separated tools the teacher allows; intersected with the site list at runtime."/>
+        <FIELD NAME="ghostprevious" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Show the previous attempt faintly when an attempt builds on the last."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="qtype_sketch_annotations" COMMENT="Teacher annotation passes on a sketch response. One row per pass, so several graders never overwrite each other.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionattemptid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The annotated question attempt."/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The teacher who owns the pass."/>
+        <FIELD NAME="drawing" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Validated vector model (JSON) of the pass: strokes, shapes and pins."/>
+        <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Plain text feedback attached to the pass."/>
+        <FIELD NAME="color" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="#d93025" SEQUENCE="false" COMMENT="Badge and default ink colour."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Updated on every stroke or note change; used to detect concurrent edits."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionattemptid" TYPE="foreign" FIELDS="questionattemptid" REFTABLE="question_attempts" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>

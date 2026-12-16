@@ -1,0 +1,363 @@
+/**
+ * Sketch and diagram question styles.
+ *
+ * Every selector is scoped to .qtype-sketch. Colours come from Bootstrap 5.3 custom properties, so the widget
+ * follows the active theme. contain keeps layout work inside the widget when long drawings are edited.
+ *
+ * @package    qtype_sketch
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+.qtype-sketch {
+    --qtype-sketch-border: var(--bs-border-color, #dee2e6);
+    --qtype-sketch-soft: var(--bs-tertiary-bg, #f8f9fa);
+    --qtype-sketch-muted: var(--bs-secondary-color, #6a737b);
+    --qtype-sketch-accent: var(--bs-primary, #0f6cbf);
+    contain: layout style;
+    margin: .75rem 0;
+    border: 1px solid var(--qtype-sketch-border);
+    border-radius: var(--bs-border-radius-lg, .5rem);
+    background: var(--bs-body-bg, #fff);
+    max-width: 100%;
+}
+.qtype-sketch-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: .25rem .5rem;
+    padding: .4rem .5rem;
+    border-bottom: 1px solid var(--qtype-sketch-border);
+    background: var(--qtype-sketch-soft);
+    border-radius: var(--bs-border-radius-lg, .5rem) var(--bs-border-radius-lg, .5rem) 0 0;
+    position: relative;
+}
+.qtype-sketch-group {
+    display: flex;
+    align-items: center;
+    gap: .15rem;
+    padding-right: .5rem;
+    border-right: 1px solid var(--qtype-sketch-border);
+}
+.qtype-sketch-group:last-of-type {
+    border-right: 0;
+}
+.qtype-sketch-tool {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .1rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: .2rem .35rem;
+    border: 1px solid transparent;
+    border-radius: .4rem;
+    background: transparent;
+    color: var(--bs-body-color, #1d2125);
+    font-size: .7rem;
+    line-height: 1.1;
+    cursor: pointer;
+}
+.qtype-sketch-tool:hover:not(:disabled) {
+    background: var(--bs-secondary-bg, #e9ecef);
+}
+.qtype-sketch-tool:focus-visible,
+.qtype-sketch-stamp:focus-visible,
+.qtype-sketch-icon-btn:focus-visible,
+.qtype-sketch-viewport:focus-visible {
+    outline: 3px solid var(--qtype-sketch-accent);
+    outline-offset: 1px;
+}
+.qtype-sketch-tool[aria-pressed="true"] {
+    background: var(--bs-primary-bg-subtle, #cfe2f3);
+    border-color: var(--bs-primary-border-subtle, #9fc5e8);
+    color: var(--bs-primary-text-emphasis, #062b4c);
+}
+.qtype-sketch-tool:disabled {
+    opacity: .45;
+    cursor: default;
+}
+.qtype-sketch-zoom {
+    min-width: 3.5rem;
+    font-size: .85rem;
+    font-weight: 600;
+}
+.qtype-sketch-colour .form-control-color {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: .2rem;
+}
+.qtype-sketch-width {
+    width: auto;
+}
+.qtype-sketch-stamps {
+    position: absolute;
+    z-index: 3;
+    top: 100%;
+    left: .5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    max-width: 20rem;
+    padding: .4rem;
+    background: var(--bs-body-bg, #fff);
+    border: 1px solid var(--qtype-sketch-border);
+    border-radius: .5rem;
+    box-shadow: var(--bs-box-shadow-sm, 0 .125rem .25rem rgba(0, 0, 0, .075));
+}
+.qtype-sketch-stamps[hidden] {
+    display: none;
+}
+.qtype-sketch-stamp {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border: 1px solid var(--qtype-sketch-border);
+    border-radius: .35rem;
+    background: var(--bs-body-bg, #fff);
+    font-size: 1.2rem;
+}
+.qtype-sketch-stamp[aria-pressed="true"] {
+    border-color: var(--qtype-sketch-accent);
+    background: var(--bs-primary-bg-subtle, #cfe2f3);
+}
+.qtype-sketch-compare {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.5rem;
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--qtype-sketch-border);
+}
+.qtype-sketch-onion,
+.qtype-sketch-replay {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.qtype-sketch-onion .form-range {
+    width: 9rem;
+}
+.qtype-sketch-replay .form-range {
+    width: 14rem;
+}
+.qtype-sketch-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+.qtype-sketch-stage {
+    flex: 1 1 32rem;
+    min-width: 0;
+}
+.qtype-sketch-stage {
+    position: relative;
+}
+.qtype-sketch-viewport {
+    position: relative;
+    overflow: auto;
+    max-height: min(70vh, 56rem);
+    overscroll-behavior: contain;
+    /* Reserve the scrollbar's space so zooming never changes the width available to the drawing. */
+    scrollbar-gutter: stable;
+    background: var(--qtype-sketch-soft);
+}
+.qtype-sketch--pan .qtype-sketch-viewport,
+.qtype-sketch--panning .qtype-sketch-viewport {
+    cursor: grab;
+}
+.qtype-sketch--dragging .qtype-sketch-viewport {
+    cursor: grabbing;
+}
+.qtype-sketch--pan .qtype-sketch-svg,
+.qtype-sketch--panning .qtype-sketch-svg {
+    cursor: inherit;
+}
+.qtype-sketch-navigator {
+    position: absolute;
+    z-index: 2;
+    right: 1.25rem;
+    bottom: 2.6rem;
+    width: 9rem;
+    border: 1px solid var(--qtype-sketch-border);
+    border-radius: .3rem;
+    background: #fff;
+    box-shadow: var(--bs-box-shadow-sm, 0 .125rem .25rem rgba(0, 0, 0, .075));
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+}
+.qtype-sketch-navigator[hidden] {
+    display: none;
+}
+.qtype-sketch-navigator-thumb,
+.qtype-sketch-navigator-thumb svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.qtype-sketch-navigator-view {
+    position: absolute;
+    border: 2px solid var(--qtype-sketch-accent);
+    background: color-mix(in srgb, var(--qtype-sketch-accent) 12%, transparent);
+    pointer-events: none;
+}
+.qtype-sketch-svg {
+    display: block;
+    max-width: none;
+    height: auto;
+    background: #fff;
+    user-select: none;
+}
+.qtype-sketch-drawing {
+    touch-action: none;
+    cursor: crosshair;
+}
+.qtype-sketch-label {
+    font-family: var(--bs-body-font-family, sans-serif);
+    white-space: pre;
+}
+.qtype-sketch-pin {
+    pointer-events: none;
+}
+.qtype-sketch-textinput {
+    position: absolute;
+    z-index: 2;
+    width: 14rem;
+}
+.qtype-sketch-statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    padding: .3rem .75rem;
+    font-size: .8rem;
+    color: var(--qtype-sketch-muted);
+    border-top: 1px solid var(--qtype-sketch-border);
+}
+.qtype-sketch-status {
+    margin-left: auto;
+}
+.qtype-sketch-status[data-kind="error"] {
+    color: var(--bs-danger-text-emphasis, #842029);
+    font-weight: 600;
+}
+.qtype-sketch-status[data-kind="restored"] {
+    color: var(--bs-success-text-emphasis, #0a3622);
+    font-weight: 600;
+}
+.qtype-sketch-panel {
+    flex: 0 1 20rem;
+    min-width: 16rem;
+    padding: .75rem;
+    border-left: 1px solid var(--qtype-sketch-border);
+    align-self: stretch;
+}
+.qtype-sketch-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .6rem;
+}
+.qtype-sketch-pass {
+    position: relative;
+    margin-bottom: .6rem;
+    padding: .5rem .6rem;
+    border: 1px solid color-mix(in srgb, var(--qtype-sketch-pass) 40%, transparent);
+    border-left: 4px solid var(--qtype-sketch-pass);
+    border-radius: .4rem;
+    background: color-mix(in srgb, var(--qtype-sketch-pass) 6%, var(--bs-body-bg, #fff));
+}
+.qtype-sketch-pass--active {
+    box-shadow: 0 0 0 2px var(--qtype-sketch-pass);
+}
+.qtype-sketch-pass-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+    margin-bottom: .35rem;
+    font-size: .85rem;
+}
+.qtype-sketch-pass-dot {
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    background: var(--qtype-sketch-pass);
+}
+.qtype-sketch-pass-author {
+    font-weight: 600;
+}
+.qtype-sketch-pass-time {
+    color: var(--qtype-sketch-muted);
+}
+.qtype-sketch-pass-pins {
+    background: var(--qtype-sketch-pass);
+    color: #fff;
+}
+.qtype-sketch-pass-actions {
+    margin-left: auto;
+    display: inline-flex;
+    gap: .1rem;
+}
+.qtype-sketch-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: .3rem;
+    background: transparent;
+    color: var(--bs-body-color, #1d2125);
+}
+.qtype-sketch-icon-btn:hover {
+    background: var(--bs-secondary-bg, #e9ecef);
+}
+.qtype-sketch-icon-btn[aria-pressed="false"][data-action="togglepass"] {
+    opacity: .45;
+}
+.qtype-sketch-icon-btn[aria-pressed="true"][data-action="editpass"] {
+    background: var(--qtype-sketch-pass);
+    color: #fff;
+}
+.qtype-sketch-pass-text {
+    margin: 0;
+    font-size: .875rem;
+    white-space: pre-wrap;
+}
+.qtype-sketch-pass-notes {
+    font-size: .875rem;
+}
+.qtype-sketch-icon {
+    flex: none;
+}
+.qtype-sketch--fullscreen,
+.qtype-sketch--expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    margin: 0;
+    border-radius: 0;
+    overflow: auto;
+}
+.qtype-sketch--fullscreen .qtype-sketch-viewport,
+.qtype-sketch--expanded .qtype-sketch-viewport {
+    max-height: calc(100vh - 9rem);
+}
+@media (max-width: 767.98px) {
+    .qtype-sketch-tool-label {
+        display: none;
+    }
+    .qtype-sketch-panel {
+        flex-basis: 100%;
+        border-left: 0;
+        border-top: 1px solid var(--qtype-sketch-border);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .qtype-sketch * {
+        transition: none !important;
+    }
+}
