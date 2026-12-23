@@ -25,8 +25,6 @@
 
 use qtype_sketch\local\tools;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * The sketch question type: a manually graded vector drawing.
  *
@@ -36,7 +34,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_sketch extends question_type {
-
     /** @var string[] File areas of the question, item id = question id. */
     public const FILEAREAS = ['bgimage', 'modelanswer'];
 
@@ -134,8 +131,14 @@ class qtype_sketch extends question_type {
         $context = $formdata->context;
         foreach (self::FILEAREAS as $area) {
             if (isset($formdata->$area)) {
-                file_save_draft_area_files($formdata->$area, $context->id, 'qtype_sketch', $area, $formdata->id,
-                    self::file_options());
+                file_save_draft_area_files(
+                    $formdata->$area,
+                    $context->id,
+                    'qtype_sketch',
+                    $area,
+                    $formdata->id,
+                    self::file_options()
+                );
             }
         }
     }

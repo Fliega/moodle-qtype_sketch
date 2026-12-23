@@ -1,3 +1,5 @@
+/* The validator does not know min(), max() and clamp(). */
+/* stylelint-disable csstree/validator */
 /**
  * Sketch and diagram question styles.
  *
@@ -346,6 +348,7 @@
 .qtype-sketch--expanded .qtype-sketch-viewport {
     max-height: calc(100vh - 9rem);
 }
+
 @media (max-width: 767.98px) {
     .qtype-sketch-tool-label {
         display: none;
@@ -356,8 +359,10 @@
         border-top: 1px solid var(--qtype-sketch-border);
     }
 }
+
 @media (prefers-reduced-motion: reduce) {
     .qtype-sketch * {
+        /* stylelint-disable-next-line declaration-no-important */
         transition: none !important;
     }
 }

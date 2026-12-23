@@ -38,7 +38,6 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
  */
 #[CoversClass(\qtype_sketch::class)]
 final class question_type_test extends \advanced_testcase {
-
     /**
      * Creates a question through the generator.
      *
@@ -77,7 +76,9 @@ final class question_type_test extends \advanced_testcase {
         set_config('sitetools', 'pen,text', 'qtype_sketch');
         $form = (new \qtype_sketch_test_helper())->get_sketch_question_form_data_plain();
         $form->id = $question->id;
-        $form->context = \context::instance_by_id($question->contextid);
+        $form->context = \context::instance_by_id(
+            $DB->get_field('question_categories', 'contextid', ['id' => $question->category], MUST_EXIST)
+        );
         $form->tools = ['pen' => 1, 'text' => 0];
         \question_bank::get_qtype('sketch')->save_question_options($form);
         $tools = explode(',', $DB->get_field('qtype_sketch_options', 'enabledtools', ['questionid' => $question->id]));
@@ -98,7 +99,7 @@ final class question_type_test extends \advanced_testcase {
         $format = new \qformat_xml();
         $xml = $format->writequestion($data);
         $this->assertStringContainsString('<canvasheight>750</canvasheight>', $xml);
-        $parsed = $format->try_importing_using_qtypes(xmlize($xml)['question'], null, null, 'sketch');
+        [$parsed] = $format->readquestions(['<quiz>' . $xml . '</quiz>']);
         $this->assertSame('sketch', $parsed->qtype);
         $this->assertSame(750, $parsed->canvasheight);
         $this->assertSame($data->options->enabledtools, $parsed->enabledtools);

@@ -31,7 +31,6 @@ namespace qtype_sketch\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class annotation_base extends \core\event\base {
-
     /**
      * Builds the event from an annotation row.
      *

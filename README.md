@@ -93,7 +93,7 @@ Uninstall from *Site administration > Plugins > Plugins overview*. Questions of 
 
 ## Web services
 
-Three AJAX functions serve the grading view. They need a normal login session and `qtype/sketch:annotate` in the quiz context; there is no external consumer, so the plugin creates no service, user or token.
+Three AJAX functions serve the grading view. They need a normal login session and `qtype/sketch:annotate` in the quiz context and, with separate groups, a group in common with the student or `moodle/site:accessallgroups`; there is no external consumer, so the plugin creates no service, user or token.
 
 | Function | Purpose |
 |---|---|

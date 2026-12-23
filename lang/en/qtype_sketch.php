@@ -58,6 +58,7 @@ $string['errorcanvassize'] = 'Width and height must be between 200 and 4000 px.'
 $string['errorconflict'] = 'This annotation pass was changed in another window. Use Refresh to load the latest version, then make your change again.';
 $string['errornoannotation'] = 'The annotation pass does not exist.';
 $string['errornoattempt'] = 'The question attempt does not exist or is not a sketch question.';
+$string['errornogroupaccess'] = 'You can only see and annotate the drawings of students in your groups.';
 $string['errornotfinished'] = 'This attempt is still in progress. Annotations can be added once it is finished.';
 $string['errornotools'] = 'Select at least one tool that can draw.';
 $string['errornotowner'] = 'Only the author of an annotation pass can change it.';

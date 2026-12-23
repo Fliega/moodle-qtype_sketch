@@ -27,7 +27,6 @@ namespace qtype_sketch\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class annotation_created extends annotation_base {
-
     /**
      * Init.
      */

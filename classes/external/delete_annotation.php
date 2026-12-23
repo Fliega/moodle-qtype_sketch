@@ -33,7 +33,6 @@ use qtype_sketch\local\annotations;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class delete_annotation extends external_api {
-
     /**
      * Parameters.
      *
@@ -53,8 +52,10 @@ class delete_annotation extends external_api {
      */
     public static function execute(int $annotationid): array {
         global $DB;
-        ['annotationid' => $annotationid] = self::validate_parameters(self::execute_parameters(),
-            ['annotationid' => $annotationid]);
+        ['annotationid' => $annotationid] = self::validate_parameters(
+            self::execute_parameters(),
+            ['annotationid' => $annotationid]
+        );
         $row = $DB->get_record('qtype_sketch_annotations', ['id' => $annotationid]);
         if (!$row) {
             throw new \moodle_exception('errornoannotation', 'qtype_sketch');
@@ -62,7 +63,7 @@ class delete_annotation extends external_api {
         $attempt = annotations::attempt((int)$row->questionattemptid);
         $context = \context::instance_by_id($attempt->contextid);
         self::validate_context($context);
-        require_capability('qtype/sketch:annotate', $context);
+        annotations::require_access($attempt, $context);
         annotations::delete($row, $attempt, $context);
         return ['deleted' => true];
     }

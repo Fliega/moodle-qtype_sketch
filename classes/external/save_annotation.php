@@ -35,7 +35,6 @@ use qtype_sketch\local\annotations;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class save_annotation extends external_api {
-
     /**
      * Parameters.
      *
@@ -48,8 +47,12 @@ class save_annotation extends external_api {
             'drawing' => new external_value(PARAM_RAW, 'Vector model as JSON, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
             'notes' => new external_value(PARAM_TEXT, 'Notes, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
             'color' => new external_value(PARAM_TEXT, 'Colour #rrggbb, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
-            'expectedmodified' => new external_value(PARAM_INT, 'Last modification time seen, 0 to skip the check',
-                VALUE_DEFAULT, 0),
+            'expectedmodified' => new external_value(
+                PARAM_INT,
+                'Last modification time seen, 0 to skip the check',
+                VALUE_DEFAULT,
+                0
+            ),
         ]);
     }
 
@@ -64,8 +67,14 @@ class save_annotation extends external_api {
      * @param int $expectedmodified
      * @return array The saved pass.
      */
-    public static function execute(int $questionattemptid, int $annotationid = 0, ?string $drawing = null,
-            ?string $notes = null, ?string $color = null, int $expectedmodified = 0): array {
+    public static function execute(
+        int $questionattemptid,
+        int $annotationid = 0,
+        ?string $drawing = null,
+        ?string $notes = null,
+        ?string $color = null,
+        int $expectedmodified = 0
+    ): array {
         $params = self::validate_parameters(self::execute_parameters(), [
             'questionattemptid' => $questionattemptid, 'annotationid' => $annotationid, 'drawing' => $drawing,
             'notes' => $notes, 'color' => $color, 'expectedmodified' => $expectedmodified,
@@ -73,10 +82,16 @@ class save_annotation extends external_api {
         $attempt = annotations::attempt($params['questionattemptid']);
         $context = \context::instance_by_id($attempt->contextid);
         self::validate_context($context);
-        require_capability('qtype/sketch:annotate', $context);
+        annotations::require_access($attempt, $context);
 
-        $row = annotations::save($attempt, $params['annotationid'], $params['drawing'], $params['notes'], $params['color'],
-            $params['expectedmodified']);
+        $row = annotations::save(
+            $attempt,
+            $params['annotationid'],
+            $params['drawing'],
+            $params['notes'],
+            $params['color'],
+            $params['expectedmodified']
+        );
         $rows = array_filter(annotations::list($attempt->id), static fn($r) => (int)$r->id === (int)$row->id);
         return annotations::export(reset($rows), $context);
     }

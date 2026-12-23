@@ -34,7 +34,6 @@ namespace qtype_sketch\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class model {
-
     /** @var int Format version. */
     public const VERSION = 1;
 
@@ -272,7 +271,8 @@ final class model {
         if (!is_string($value) || $value === '' || strlen($value) > self::MAX_PATH) {
             return null;
         }
-        if (!preg_match('/^M[-0-9.]+[ ,][-0-9.]+(?:[ ,]*[MLQCZ]?[ ,]*[-0-9.]+[ ,][-0-9.]+|[ ,]*Z)*$/', $value)) {
+        // The possessive quantifiers never split a number again, so the time grows only with the length of the path.
+        if (!preg_match('/^M[-0-9.]++[ ,][-0-9.]++(?:[ ,]*+[MLQCZ]?+[ ,]*+[-0-9.]++[ ,][-0-9.]++|[ ,]*+Z)*+$/', $value)) {
             return null;
         }
         foreach (preg_split('/[^-0-9.]+/', $value, -1, PREG_SPLIT_NO_EMPTY) as $number) {
@@ -361,7 +361,9 @@ final class model {
      * @return string
      */
     public function to_json(): string {
-        return json_encode(['v' => self::VERSION, 'items' => $this->items],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+        return json_encode(
+            ['v' => self::VERSION, 'items' => $this->items],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        );
     }
 }

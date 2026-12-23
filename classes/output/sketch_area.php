@@ -35,7 +35,6 @@ use qtype_sketch\local\tools;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class sketch_area implements \renderable, \templatable {
-
     /** @var string[] Tools available while annotating. */
     public const ANNOTATION_TOOLS = ['pen', 'highlighter', 'line', 'arrow', 'rect', 'ellipse', 'text', 'pin', 'object_eraser'];
 
@@ -134,10 +133,14 @@ class sketch_area implements \renderable, \templatable {
             'width' => (int)$question->canvaswidth,
             'height' => (int)$question->canvasheight,
             'svg' => $svg,
-            'tools' => array_values(array_map(fn($t) => $this->tool($t), array_filter($toolnames,
-                static fn($t) => !in_array($t, ['autobeautify', 'grid_snap'], true)))),
-            'toggles' => array_values(array_map(fn($t) => $this->tool($t), array_filter($toolnames,
-                static fn($t) => in_array($t, ['autobeautify', 'grid_snap'], true)))),
+            'tools' => array_values(array_map(fn($t) => $this->tool($t), array_filter(
+                $toolnames,
+                static fn($t) => !in_array($t, ['autobeautify', 'grid_snap'], true)
+            ))),
+            'toggles' => array_values(array_map(fn($t) => $this->tool($t), array_filter(
+                $toolnames,
+                static fn($t) => in_array($t, ['autobeautify', 'grid_snap'], true)
+            ))),
             'hastools' => !empty($toolnames),
             'stamps' => array_map(static fn($s) => ['symbol' => $s], in_array('stamps', $toolnames, true) ? tools::stamps() : []),
             'hasstamps' => in_array('stamps', $toolnames, true),
@@ -224,15 +227,26 @@ class sketch_area implements \renderable, \templatable {
      * @return string|null
      */
     private function file_url(\question_attempt $qa, \qtype_sketch_question $question, string $area): ?string {
-        $files = get_file_storage()->get_area_files($question->contextid, 'qtype_sketch', $area, $question->id,
-            'filename', false);
+        $files = get_file_storage()->get_area_files(
+            $question->contextid,
+            'qtype_sketch',
+            $area,
+            $question->id,
+            'filename',
+            false
+        );
         if (!$files) {
             return null;
         }
         $file = reset($files);
-        return \moodle_url::make_pluginfile_url($question->contextid, 'qtype_sketch', $area,
-            $qa->get_usage_id() . '/' . $qa->get_slot() . '/' . $question->id, $file->get_filepath(),
-            $file->get_filename())->out(false);
+        return \moodle_url::make_pluginfile_url(
+            $question->contextid,
+            'qtype_sketch',
+            $area,
+            $qa->get_usage_id() . '/' . $qa->get_slot() . '/' . $question->id,
+            $file->get_filepath(),
+            $file->get_filename()
+        )->out(false);
     }
 
     /**

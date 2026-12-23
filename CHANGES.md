@@ -1,6 +1,15 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
 # Changes
 
+## 1.0.3 (2026-12-23)
+
+Security release. Please update.
+
+- In activities with separate groups, teachers without access to all groups can load, save and delete annotation passes only for students of their own groups, as in the quiz itself.
+- Checking a broken drawing path no longer takes very long. A prepared answer could keep the server busy.
+- The web service that lists annotation passes names the capability it needs (it was already checked).
+- Tests load the question engine helpers they use, and the template of a pass is valid on its own.
+
 ## 1.0.2 (2026-12-12)
 
 - Fixed: Fit could keep resizing the drawing, or jump back to 100 %, with classic scrollbars (Windows). Fit now stays fitted, and scrollbars appearing no longer count as a layout change.

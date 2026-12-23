@@ -27,6 +27,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable no-bitwise */
+
 import Sketchpad from 'qtype_sketch/sketchpad';
 import {parse, serialise} from 'qtype_sketch/model';
 import {setup as setupView} from 'qtype_sketch/view';

@@ -38,7 +38,6 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
  */
 #[CoversClass(\qtype_sketch_question::class)]
 final class question_test extends \advanced_testcase {
-
     /**
      * Completeness, summary and sameness.
      */

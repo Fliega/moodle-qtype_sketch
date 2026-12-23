@@ -26,6 +26,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+
 /**
  * Makes sketch questions for tests.
  *
@@ -35,7 +38,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_sketch_test_helper extends question_test_helper {
-
     /** @var string A small valid drawing: one ink stroke, a rectangle and a label. */
     public const DRAWING = '{"v":1,"items":[{"id":"a1","k":"ink","t":1,"d":"M10 10L50 20L50 24L10 14Z","c":"#1d4ed8"},' .
         '{"id":"a2","k":"rect","t":2,"x":100,"y":100,"w":200,"h":80,"c":"#1d4ed8","sw":4},' .

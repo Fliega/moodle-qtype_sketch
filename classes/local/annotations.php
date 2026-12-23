@@ -35,7 +35,6 @@ use qtype_sketch\event\annotation_updated;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class annotations {
-
     /** @var string[] Question states in which an attempt is still being answered. */
     private const ACTIVE_STATES = ['todo', 'invalid', 'complete', 'unprocessed'];
 
@@ -76,6 +75,35 @@ final class annotations {
         $attempt->contextid = (int)$attempt->contextid;
         $attempt->state = (string)$attempt->state;
         return $attempt;
+    }
+
+    /**
+     * Require that the user may see and annotate an attempt.
+     *
+     * As in the quiz, teachers of an activity with separate groups need a group in common with the student, unless they
+     * may access all groups.
+     *
+     * @param \stdClass $attempt From {@see self::attempt()}.
+     * @param \context $context Context of the attempt.
+     * @throws \moodle_exception When the user has no access.
+     */
+    public static function require_access(\stdClass $attempt, \context $context): void {
+        global $USER;
+        require_capability('qtype/sketch:annotate', $context);
+        if (
+            !($context instanceof \context_module) || $attempt->studentid === (int)$USER->id
+                || has_capability('moodle/site:accessallgroups', $context)
+        ) {
+            return;
+        }
+        $cm = get_coursemodule_from_id('', $context->instanceid, 0, false, MUST_EXIST);
+        if ((int)groups_get_activity_groupmode($cm) !== SEPARATEGROUPS) {
+            return;
+        }
+        $studentgroups = groups_get_all_groups($cm->course, $attempt->studentid, $cm->groupingid);
+        if (!array_intersect_key(groups_get_activity_allowed_groups($cm), $studentgroups)) {
+            throw new \moodle_exception('errornogroupaccess', 'qtype_sketch');
+        }
     }
 
     /**
@@ -143,8 +171,14 @@ final class annotations {
      * @return \stdClass The saved row.
      * @throws \moodle_exception On a missing pass, someone else's pass, or a concurrent change.
      */
-    public static function save(\stdClass $attempt, int $annotationid, ?string $drawing, ?string $notes, ?string $colour,
-            int $expectedmodified = 0): \stdClass {
+    public static function save(
+        \stdClass $attempt,
+        int $annotationid,
+        ?string $drawing,
+        ?string $notes,
+        ?string $colour,
+        int $expectedmodified = 0
+    ): \stdClass {
         global $DB, $USER;
         if (!self::is_finished($attempt)) {
             throw new \moodle_exception('errornotfinished', 'qtype_sketch');

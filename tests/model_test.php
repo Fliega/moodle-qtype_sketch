@@ -41,7 +41,6 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 #[CoversClass(svg_renderer::class)]
 #[CoversClass(tools::class)]
 final class model_test extends \advanced_testcase {
-
     /**
      * Hostile and malformed shapes are dropped one by one; valid ones are kept and normalised.
      */
@@ -71,6 +70,31 @@ final class model_test extends \advanced_testcase {
     }
 
     /**
+     * Paths in every notation of the editor are kept; checking a broken path takes no noticeable time.
+     */
+    public function test_paths(): void {
+        $this->resetAfterTest();
+        $drawing = static fn(string $path, int $count = 1): string => json_encode(['v' => 1, 'items' => array_map(
+            static fn(int $i): array => ['id' => 'a' . $i, 'k' => 'ink', 't' => 1, 'd' => $path, 'c' => '#000000'],
+            range(1, $count)
+        )]);
+        $valid = ['M1 2', 'M10 10L50 20L50 24L10 14Z', 'M-1.5,2.25 L 3,4 C1 2 3 4 5 6 Z', 'M0 0 11 11 22 22',
+            'M0 0Q1 2 3 4ZM5 5L6 6', 'M0 0' . str_repeat('L11.5 -11.5', 3000) . 'Z'];
+        foreach ($valid as $path) {
+            $this->assertSame([$path], array_column(model::parse($drawing($path))->items(), 'd'));
+        }
+        foreach (['', '1 2', 'M1', 'M1 2L3', 'M1 2A3 4', 'M1 2L3 4"', 'M1..2 3', 'M99999 1', "M1 2\0"] as $path) {
+            $this->assertSame([], model::parse($drawing($path))->items(), $path);
+        }
+
+        $start = microtime(true);
+        $model = model::parse($drawing('M0 0' . str_repeat(' 11 11', 16) . ' x', 3000));
+        $this->assertLessThan(2, microtime(true) - $start);
+        $this->assertSame([], $model->items());
+        $this->assertSame(3000, $model->dropped());
+    }
+
+    /**
      * Not a drawing, too large, or only rubber strokes: nothing to grade.
      */
     public function test_empty_cases(): void {
@@ -80,13 +104,18 @@ final class model_test extends \advanced_testcase {
         $this->assertFalse(model::parse('{"v":2,"items":[]}')->has_content());
         $this->assertFalse(model::parse('{"v":1,"items":[{"id":"e","k":"erase","d":"M0 0L1 1","sw":5}]}')->has_content());
         set_config('maxresponsekb', 32, 'qtype_sketch');
-        $huge = json_encode(['v' => 1, 'items' => array_fill(0, 2000,
-            ['id' => 'x', 'k' => 'ink', 'd' => 'M1 1L2 2Z', 'c' => '#000000'])]);
+        $huge = json_encode(['v' => 1, 'items' => array_fill(
+            0,
+            2000,
+            ['id' => 'x', 'k' => 'ink', 'd' => 'M1 1L2 2Z', 'c' => '#000000']
+        )]);
         $this->assertGreaterThan(32 * 1024, strlen($huge));
         $this->assertSame([], model::parse($huge)->items());
         $this->assertTrue(model::parse(\qtype_sketch_test_helper::DRAWING)->has_content());
-        $this->assertSame(['strokes' => 1, 'shapes' => 1, 'labels' => 1, 'erasures' => 0, 'pins' => 0],
-            model::parse(\qtype_sketch_test_helper::DRAWING)->counts());
+        $this->assertSame(
+            ['strokes' => 1, 'shapes' => 1, 'labels' => 1, 'erasures' => 0, 'pins' => 0],
+            model::parse(\qtype_sketch_test_helper::DRAWING)->counts()
+        );
     }
 
     /**

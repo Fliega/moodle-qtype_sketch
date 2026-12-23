@@ -39,7 +39,6 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 #[CoversClass(\qtype_sketch_renderer::class)]
 #[CoversClass(\qtype_sketch\output\sketch_area::class)]
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
-
     /**
      * Deferred feedback: draw, finish, needs grading, then graded by a teacher.
      */

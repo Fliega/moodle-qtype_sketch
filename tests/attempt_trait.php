@@ -41,7 +41,6 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 trait attempt_trait {
-
     /** @var \stdClass Course. */
     protected \stdClass $course;
 
