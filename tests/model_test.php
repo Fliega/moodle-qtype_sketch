@@ -28,6 +28,9 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 
+#[CoversClass(model::class)]
+#[CoversClass(svg_renderer::class)]
+#[CoversClass(tools::class)]
 /**
  * Tests for the vector model, the SVG renderer and tool governance.
  *
@@ -36,10 +39,10 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_sketch\local\model
+ * @covers     \qtype_sketch\local\svg_renderer
+ * @covers     \qtype_sketch\local\tools
  */
-#[CoversClass(model::class)]
-#[CoversClass(svg_renderer::class)]
-#[CoversClass(tools::class)]
 final class model_test extends \advanced_testcase {
     /**
      * Hostile and malformed shapes are dropped one by one; valid ones are kept and normalised.

@@ -27,6 +27,7 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 require_once($CFG->dirroot . '/question/format/xml/format.php');
 
+#[CoversClass(\qtype_sketch::class)]
 /**
  * Tests for saving, loading, exporting and importing sketch questions.
  *
@@ -35,8 +36,8 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_sketch
  */
-#[CoversClass(\qtype_sketch::class)]
 final class question_type_test extends \advanced_testcase {
     /**
      * Creates a question through the generator.

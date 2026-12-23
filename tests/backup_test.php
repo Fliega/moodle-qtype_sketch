@@ -28,6 +28,8 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 require_once($CFG->dirroot . '/mod/quiz/locallib.php');
 
+#[CoversClass(\backup_qtype_sketch_plugin::class)]
+#[CoversClass(\restore_qtype_sketch_plugin::class)]
 /**
  * Tests that backups carry sketch options, images and teacher annotation passes.
  *
@@ -36,9 +38,9 @@ require_once($CFG->dirroot . '/mod/quiz/locallib.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \backup_qtype_sketch_plugin
+ * @covers     \restore_qtype_sketch_plugin
  */
-#[CoversClass(\backup_qtype_sketch_plugin::class)]
-#[CoversClass(\restore_qtype_sketch_plugin::class)]
 final class backup_test extends \advanced_testcase {
     /**
      * Duplicates a course with a question bank holding a sketch question with a background image.

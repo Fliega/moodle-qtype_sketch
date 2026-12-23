@@ -27,6 +27,8 @@ global $CFG;
 require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 
+#[CoversClass(\qtype_sketch_renderer::class)]
+#[CoversClass(\qtype_sketch\output\sketch_area::class)]
 /**
  * Walks a sketch question through an attempt: draw, submit, manual grading, review.
  *
@@ -35,9 +37,9 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_sketch_renderer
+ * @covers     \qtype_sketch\output\sketch_area
  */
-#[CoversClass(\qtype_sketch_renderer::class)]
-#[CoversClass(\qtype_sketch\output\sketch_area::class)]
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
      * Deferred feedback: draw, finish, needs grading, then graded by a teacher.

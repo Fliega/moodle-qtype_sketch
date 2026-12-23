@@ -53,7 +53,7 @@ Feature: Sketch and diagram questions
       | slot | response                                                                                                    |
       | 1    | {"v":1,"items":[{"id":"a1","k":"rect","t":1,"x":100,"y":100,"w":200,"h":80,"c":"#1d4ed8","sw":4}]} |
     When I am on the "Quiz 1 > student > Attempt 1" "mod_quiz > Attempt review" page logged in as teacher
-    Then I should see "Requires grading"
+    Then I should see "Not yet graded"
     And I follow "Make comment or override mark"
     And I switch to "commentquestion" window
     And I press "New annotation pass"

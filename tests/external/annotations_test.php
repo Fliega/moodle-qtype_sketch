@@ -30,6 +30,11 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/question/type/sketch/tests/attempt_trait.php');
 
+#[CoversClass(save_annotation::class)]
+#[CoversClass(delete_annotation::class)]
+#[CoversClass(get_annotations::class)]
+#[CoversClass(annotations::class)]
+#[CoversClass(\qtype_sketch\event\annotation_base::class)]
 /**
  * Tests for the annotation web services, through the same path the AJAX service uses, and their events.
  *
@@ -38,12 +43,12 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/attempt_trait.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_sketch\external\save_annotation
+ * @covers     \qtype_sketch\external\delete_annotation
+ * @covers     \qtype_sketch\external\get_annotations
+ * @covers     \qtype_sketch\local\annotations
+ * @covers     \qtype_sketch\event\annotation_base
  */
-#[CoversClass(save_annotation::class)]
-#[CoversClass(delete_annotation::class)]
-#[CoversClass(get_annotations::class)]
-#[CoversClass(annotations::class)]
-#[CoversClass(\qtype_sketch\event\annotation_base::class)]
 final class annotations_test extends \advanced_testcase {
     use \qtype_sketch\attempt_trait;
 
