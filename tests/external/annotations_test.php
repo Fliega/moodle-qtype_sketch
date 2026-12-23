@@ -30,6 +30,11 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/question/type/sketch/tests/attempt_trait.php');
 
+#[CoversClass(save_annotation::class)]
+#[CoversClass(delete_annotation::class)]
+#[CoversClass(get_annotations::class)]
+#[CoversClass(annotations::class)]
+#[CoversClass(\qtype_sketch\event\annotation_base::class)]
 /**
  * Tests for the annotation web services, through the same path the AJAX service uses, and their events.
  *
@@ -38,12 +43,12 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/attempt_trait.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_sketch\external\save_annotation
+ * @covers     \qtype_sketch\external\delete_annotation
+ * @covers     \qtype_sketch\external\get_annotations
+ * @covers     \qtype_sketch\local\annotations
+ * @covers     \qtype_sketch\event\annotation_base
  */
-#[CoversClass(save_annotation::class)]
-#[CoversClass(delete_annotation::class)]
-#[CoversClass(get_annotations::class)]
-#[CoversClass(annotations::class)]
-#[CoversClass(\qtype_sketch\event\annotation_base::class)]
 final class annotations_test extends \advanced_testcase {
     use \qtype_sketch\attempt_trait;
 
@@ -59,6 +64,7 @@ final class annotations_test extends \advanced_testcase {
      * @return array
      */
     private function call(string $name, array $args): array {
+        $_POST['sesskey'] = sesskey();
         return external_api::call_external_function($name, $args);
     }
 
@@ -159,6 +165,54 @@ final class annotations_test extends \advanced_testcase {
         $this->assertFalse($deleted['error'], json_encode($deleted));
         $this->assertInstanceOf(annotation_deleted::class, $sink->get_events()[0]);
         $this->assertSame(1, $this->count_passes($qaid));
+    }
+
+    /**
+     * With separate groups, teachers without access to all groups only reach students of their own groups.
+     */
+    public function test_separate_groups(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_quiz();
+        $qaid = $this->make_attempt();
+        $generator = $this->getDataGenerator();
+        [$groupa, $groupb] = [$generator->create_group(['courseid' => $this->course->id]),
+            $generator->create_group(['courseid' => $this->course->id])];
+        $generator->create_group_member(['groupid' => $groupa->id, 'userid' => $this->teacher2->id]);
+        $generator->create_group_member(['groupid' => $groupb->id, 'userid' => $this->student->id]);
+
+        // Without separate groups the pass can be made.
+        $this->setUser($this->teacher2);
+        $pass = $this->call('qtype_sketch_save_annotation', ['questionattemptid' => $qaid]);
+        $this->assertFalse($pass['error'], json_encode($pass));
+        $calls = [
+            'qtype_sketch_get_annotations' => ['questionattemptid' => $qaid],
+            'qtype_sketch_save_annotation' => ['questionattemptid' => $qaid, 'annotationid' => $pass['data']['id'],
+                'notes' => 'Another group'],
+            'qtype_sketch_delete_annotation' => ['annotationid' => $pass['data']['id']],
+        ];
+
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $this->quizcontext->instanceid]);
+        rebuild_course_cache((int)$this->course->id, true);
+        foreach ($calls as $name => $args) {
+            $result = $this->call($name, $args);
+            $this->assertTrue($result['error'], $name);
+            $this->assertSame('errornogroupaccess', $result['exception']->errorcode, $name);
+        }
+        $this->assertSame(1, $this->count_passes($qaid));
+
+        // Editing teachers may access all groups.
+        $this->setUser($this->teacher);
+        $this->assertFalse($this->call('qtype_sketch_get_annotations', ['questionattemptid' => $qaid])['error']);
+
+        // A common group is enough.
+        $generator->create_group_member(['groupid' => $groupb->id, 'userid' => $this->teacher2->id]);
+        $this->setUser($this->teacher2);
+        foreach ($calls as $name => $args) {
+            $result = $this->call($name, $args);
+            $this->assertFalse($result['error'], $name . json_encode($result));
+        }
+        $this->assertSame(0, $this->count_passes($qaid));
     }
 
     /**

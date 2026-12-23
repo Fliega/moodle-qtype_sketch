@@ -28,8 +28,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_sketch';
-$plugin->version   = 2026121201;
-$plugin->release   = '1.0.2';
+$plugin->version   = 2026122300;
+$plugin->release   = '1.0.3';
 $plugin->requires  = 2025041400;
 $plugin->supported = [500, 503];
 $plugin->maturity  = MATURITY_STABLE;

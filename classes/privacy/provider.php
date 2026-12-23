@@ -39,10 +39,9 @@ use core_privacy\local\request\writer;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\plugin\provider,
-        \core_privacy\local\request\core_userlist_provider {
-
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /** @var string Join from annotations to the usage context and the student. */
     private const FROM = "FROM {qtype_sketch_annotations} a
                           JOIN {question_attempts} qa ON qa.id = a.questionattemptid
@@ -102,9 +101,11 @@ class provider implements
         global $DB;
         $userid = (int)$contextlist->get_user()->id;
         foreach ($contextlist->get_contexts() as $context) {
-            $rows = $DB->get_records_sql("SELECT a.*, s0.userid AS studentid " . self::FROM .
+            $rows = $DB->get_records_sql(
+                "SELECT a.*, s0.userid AS studentid " . self::FROM .
                 " WHERE qu.contextid = :contextid AND (a.userid = :author OR s0.userid = :student) ORDER BY a.id",
-                ['contextid' => $context->id, 'author' => $userid, 'student' => $userid]);
+                ['contextid' => $context->id, 'author' => $userid, 'student' => $userid]
+            );
             if (!$rows) {
                 continue;
             }
@@ -120,8 +121,10 @@ class provider implements
                     'timemodified' => transform::datetime($row->timemodified),
                 ];
             }
-            writer::with_context($context)->export_data([get_string('privacy:path', 'qtype_sketch')],
-                (object)['annotations' => $export]);
+            writer::with_context($context)->export_data(
+                [get_string('privacy:path', 'qtype_sketch')],
+                (object)['annotations' => $export]
+            );
         }
     }
 
@@ -132,8 +135,10 @@ class provider implements
      */
     public static function delete_data_for_all_users_in_context(\context $context) {
         global $DB;
-        $ids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM . " WHERE qu.contextid = :contextid",
-            ['contextid' => $context->id]);
+        $ids = $DB->get_fieldset_sql(
+            "SELECT a.id " . self::FROM . " WHERE qu.contextid = :contextid",
+            ['contextid' => $context->id]
+        );
         self::delete_ids($ids);
     }
 
@@ -146,9 +151,11 @@ class provider implements
         global $DB;
         $userid = (int)$contextlist->get_user()->id;
         foreach ($contextlist->get_contexts() as $context) {
-            $ids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM .
+            $ids = $DB->get_fieldset_sql(
+                "SELECT a.id " . self::FROM .
                 " WHERE qu.contextid = :contextid AND (a.userid = :author OR s0.userid = :student)",
-                ['contextid' => $context->id, 'author' => $userid, 'student' => $userid]);
+                ['contextid' => $context->id, 'author' => $userid, 'student' => $userid]
+            );
             self::delete_ids($ids);
         }
     }
@@ -166,9 +173,11 @@ class provider implements
         }
         [$authorsql, $authorparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'au');
         [$studentsql, $studentparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'st');
-        $ids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM .
+        $ids = $DB->get_fieldset_sql(
+            "SELECT a.id " . self::FROM .
             " WHERE qu.contextid = :contextid AND (a.userid {$authorsql} OR s0.userid {$studentsql})",
-            ['contextid' => $userlist->get_context()->id] + $authorparams + $studentparams);
+            ['contextid' => $userlist->get_context()->id] + $authorparams + $studentparams
+        );
         self::delete_ids($ids);
     }
 

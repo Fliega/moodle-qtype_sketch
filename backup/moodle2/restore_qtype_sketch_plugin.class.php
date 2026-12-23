@@ -36,7 +36,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_qtype_sketch_plugin extends restore_qtype_plugin {
-
     /** @var string Item name under which passes wait for their attempts. */
     private const PENDING = 'qtype_sketch_pending_annotation';
 
@@ -112,8 +111,10 @@ class restore_qtype_sketch_plugin extends restore_qtype_plugin {
             $DB->insert_record('qtype_sketch_annotations', (object)[
                 'questionattemptid' => $attemptid,
                 'userid' => $userid,
-                'drawing' => \qtype_sketch\local\model::parse((string)($data->drawing ?? ''),
-                    \qtype_sketch\local\model::ANNOTATION_KINDS)->to_json(),
+                'drawing' => \qtype_sketch\local\model::parse(
+                    (string)($data->drawing ?? ''),
+                    \qtype_sketch\local\model::ANNOTATION_KINDS
+                )->to_json(),
                 'notes' => (string)($data->notes ?? ''),
                 'color' => \qtype_sketch\local\model::colour($data->color ?? null),
                 'timecreated' => (int)($data->timecreated ?? 0),

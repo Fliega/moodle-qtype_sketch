@@ -31,6 +31,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/question/type/sketch/tests/attempt_trait.php');
 
+#[CoversClass(provider::class)]
 /**
  * Tests for the privacy provider: authors and students.
  *
@@ -39,8 +40,8 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/attempt_trait.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_sketch\privacy\provider
  */
-#[CoversClass(provider::class)]
 final class provider_test extends provider_testcase {
     use \qtype_sketch\attempt_trait;
 

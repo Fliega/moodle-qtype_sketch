@@ -30,7 +30,6 @@ namespace qtype_sketch\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class tools {
-
     /** @var string[] Every tool, in toolbar order. */
     public const ALL = ['pen', 'highlighter', 'rubber_eraser', 'object_eraser', 'line', 'arrow', 'rect', 'ellipse', 'text',
         'stamps', 'autobeautify', 'grid_snap'];

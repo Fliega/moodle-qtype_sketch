@@ -28,6 +28,8 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 require_once($CFG->dirroot . '/mod/quiz/locallib.php');
 
+#[CoversClass(\backup_qtype_sketch_plugin::class)]
+#[CoversClass(\restore_qtype_sketch_plugin::class)]
 /**
  * Tests that backups carry sketch options, images and teacher annotation passes.
  *
@@ -36,11 +38,10 @@ require_once($CFG->dirroot . '/mod/quiz/locallib.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \backup_qtype_sketch_plugin
+ * @covers     \restore_qtype_sketch_plugin
  */
-#[CoversClass(\backup_qtype_sketch_plugin::class)]
-#[CoversClass(\restore_qtype_sketch_plugin::class)]
 final class backup_test extends \advanced_testcase {
-
     /**
      * Duplicates a course with a question bank holding a sketch question with a background image.
      */
@@ -58,14 +59,26 @@ final class backup_test extends \advanced_testcase {
         get_file_storage()->create_file_from_string(['contextid' => $context->id, 'component' => 'qtype_sketch',
             'filearea' => 'bgimage', 'itemid' => $question->id, 'filepath' => '/', 'filename' => 'netzplan.png'], 'PNGDATA');
 
-        $bc = new \backup_controller(\backup::TYPE_1COURSE, $course->id, \backup::FORMAT_MOODLE, \backup::INTERACTIVE_NO,
-            \backup::MODE_IMPORT, $USER->id);
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id
+        );
         $backupid = $bc->get_backupid();
         $bc->execute_plan();
         $bc->destroy();
         $newcourse = $gen->create_course(['fullname' => 'Advanced Networking (copy)']);
-        $rc = new \restore_controller($backupid, $newcourse->id, \backup::INTERACTIVE_NO, \backup::MODE_IMPORT, $USER->id,
-            \backup::TARGET_EXISTING_ADDING);
+        $rc = new \restore_controller(
+            $backupid,
+            $newcourse->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id,
+            \backup::TARGET_EXISTING_ADDING
+        );
         $this->assertTrue($rc->execute_precheck());
         $rc->execute_plan();
         $rc->destroy();
@@ -88,8 +101,14 @@ final class backup_test extends \advanced_testcase {
      */
     private function backup_and_restore(int $courseid, bool $users): int {
         global $USER;
-        $bc = new \backup_controller(\backup::TYPE_1COURSE, $courseid, \backup::FORMAT_MOODLE, \backup::INTERACTIVE_NO,
-            \backup::MODE_GENERAL, $USER->id);
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $courseid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id
+        );
         $bc->get_plan()->get_setting('users')->set_value($users);
         $backupid = $bc->get_backupid();
         $bc->execute_plan();
@@ -100,8 +119,14 @@ final class backup_test extends \advanced_testcase {
         $file->extract_to_pathname($packer, make_backup_temp_directory($folder));
 
         $newcourseid = \restore_dbops::create_new_course('Grundlagen (restored)', 'ET1R' . ($users ? 'U' : 'N'), 1);
-        $rc = new \restore_controller($folder, $newcourseid, \backup::INTERACTIVE_NO, \backup::MODE_GENERAL, $USER->id,
-            \backup::TARGET_NEW_COURSE);
+        $rc = new \restore_controller(
+            $folder,
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
         $rc->get_plan()->get_setting('users')->set_value($users);
         $this->assertTrue($rc->execute_precheck());
         $rc->execute_plan();
@@ -127,6 +152,7 @@ final class backup_test extends \advanced_testcase {
         $category = $qgen->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         $question = $qgen->create_question('sketch', 'plain', ['category' => $category->id]);
         quiz_add_quiz_question($question->id, $quiz);
+        \mod_quiz\quiz_settings::create((int)$quiz->id)->get_grade_calculator()->recompute_quiz_sumgrades();
 
         $this->setUser($student);
         $attempt = $quizgen->create_attempt($quiz->id, $student->id);
@@ -134,8 +160,13 @@ final class backup_test extends \advanced_testcase {
         $qaid = (int)$DB->get_field('question_attempts', 'id', ['questionusageid' => $attempt->uniqueid]);
 
         $this->setUser($teacher);
-        $pass = \qtype_sketch\local\annotations::save(\qtype_sketch\local\annotations::attempt($qaid), 0,
-            '{"v":1,"items":[{"id":"p1","k":"pin","x":40,"y":40,"n":1}]}', '#1: Masseverbindung fehlt.', null);
+        $pass = \qtype_sketch\local\annotations::save(
+            \qtype_sketch\local\annotations::attempt($qaid),
+            0,
+            '{"v":1,"items":[{"id":"p1","k":"pin","x":40,"y":40,"n":1}]}',
+            '#1: Masseverbindung fehlt.',
+            null
+        );
         $DB->set_field('qtype_sketch_annotations', 'timemodified', 1797000000, ['id' => $pass->id]);
 
         $this->setAdminUser();
@@ -150,8 +181,10 @@ final class backup_test extends \advanced_testcase {
         $this->assertStringContainsString('"k":"pin"', $copy->drawing);
         $newquiz = $DB->get_record('quiz', ['course' => $newcourseid], '*', MUST_EXIST);
         $newattempt = $DB->get_record('quiz_attempts', ['quiz' => $newquiz->id], '*', MUST_EXIST);
-        $this->assertEquals($newattempt->uniqueid,
-            $DB->get_field('question_attempts', 'questionusageid', ['id' => $copy->questionattemptid]));
+        $this->assertEquals(
+            $newattempt->uniqueid,
+            $DB->get_field('question_attempts', 'questionusageid', ['id' => $copy->questionattemptid])
+        );
         $this->assertSame(1, $DB->count_records('qtype_sketch_annotations', ['questionattemptid' => $qaid]));
 
         // Without user data there are no attempts, so no passes either.

@@ -34,7 +34,7 @@ import {simplify, linePath, outline, recognise, snap} from 'qtype_sketch/geometr
 const HISTORY = 200;
 
 /** @type {Object} Text size per stroke width. */
-const FONT_SIZES = {2: 18, 4: 24, 8: 36};
+const FONT_SIZES = {"2": 18, "4": 24, "8": 36};
 
 /**
  * One editable layer.

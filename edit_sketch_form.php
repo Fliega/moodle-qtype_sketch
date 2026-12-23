@@ -25,8 +25,6 @@
 
 use qtype_sketch\local\tools;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Form for creating and editing sketch questions.
  *
@@ -36,7 +34,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_sketch_edit_form extends question_edit_form {
-
     /**
      * Drawing area, background, tools and attempts.
      *
@@ -69,8 +66,13 @@ class qtype_sketch_edit_form extends question_edit_form {
 
         $mform->addElement('filemanager', 'bgimage', get_string('bgimage', 'qtype_sketch'), null, qtype_sketch::file_options());
         $mform->addHelpButton('bgimage', 'bgimage', 'qtype_sketch');
-        $mform->addElement('filemanager', 'modelanswer', get_string('modelanswer', 'qtype_sketch'), null,
-            qtype_sketch::file_options());
+        $mform->addElement(
+            'filemanager',
+            'modelanswer',
+            get_string('modelanswer', 'qtype_sketch'),
+            null,
+            qtype_sketch::file_options()
+        );
         $mform->addHelpButton('modelanswer', 'modelanswer', 'qtype_sketch');
 
         $mform->addElement('header', 'toolsheader', get_string('studenttools', 'qtype_sketch'));
@@ -80,8 +82,14 @@ class qtype_sketch_edit_form extends question_edit_form {
         }
         $checkboxes = [];
         foreach ($allowed as $tool) {
-            $checkboxes[] = $mform->createElement('advcheckbox', $tool, '', get_string('tool_' . $tool, 'qtype_sketch'),
-                ['group' => 1], [0, 1]);
+            $checkboxes[] = $mform->createElement(
+                'advcheckbox',
+                $tool,
+                '',
+                get_string('tool_' . $tool, 'qtype_sketch'),
+                ['group' => 1],
+                [0, 1]
+            );
         }
         if ($checkboxes) {
             $mform->addGroup($checkboxes, 'tools', get_string('studenttools', 'qtype_sketch'), '<br>', true);
@@ -91,8 +99,12 @@ class qtype_sketch_edit_form extends question_edit_form {
             }
         }
 
-        $mform->addElement('advcheckbox', 'ghostprevious', get_string('ghostprevious', 'qtype_sketch'),
-            get_string('ghostprevious_label', 'qtype_sketch'));
+        $mform->addElement(
+            'advcheckbox',
+            'ghostprevious',
+            get_string('ghostprevious', 'qtype_sketch'),
+            get_string('ghostprevious_label', 'qtype_sketch')
+        );
         $mform->setDefault('ghostprevious', $this->get_default_value('ghostprevious', 1));
         $mform->addHelpButton('ghostprevious', 'ghostprevious', 'qtype_sketch');
     }
@@ -118,8 +130,14 @@ class qtype_sketch_edit_form extends question_edit_form {
         }
         foreach (qtype_sketch::FILEAREAS as $area) {
             $draftid = file_get_submitted_draft_itemid($area);
-            file_prepare_draft_area($draftid, $this->context->id, 'qtype_sketch', $area, $question->id ?? null,
-                qtype_sketch::file_options());
+            file_prepare_draft_area(
+                $draftid,
+                $this->context->id,
+                'qtype_sketch',
+                $area,
+                $question->id ?? null,
+                qtype_sketch::file_options()
+            );
             $question->$area = $draftid;
         }
         return $question;

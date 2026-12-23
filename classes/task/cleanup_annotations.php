@@ -30,7 +30,6 @@ namespace qtype_sketch\task;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class cleanup_annotations extends \core\task\scheduled_task {
-
     /** @var int Rows per batch. */
     private const BATCH = 500;
 

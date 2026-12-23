@@ -32,7 +32,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_sketch_renderer extends qtype_renderer {
-
     /**
      * Question text, the drawing widget and validation message.
      *
@@ -56,8 +55,10 @@ class qtype_sketch_renderer extends qtype_renderer {
         }
 
         if ($qa->get_state() === question_state::$invalid) {
-            $output .= html_writer::div($question->get_validation_error(['answer' => $qa->get_last_qt_var('answer')]),
-                'validationerror');
+            $output .= html_writer::div(
+                $question->get_validation_error(['answer' => $qa->get_last_qt_var('answer')]),
+                'validationerror'
+            );
         }
         return $output;
     }

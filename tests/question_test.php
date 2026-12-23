@@ -27,6 +27,7 @@ global $CFG;
 require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
 
+#[CoversClass(\qtype_sketch_question::class)]
 /**
  * Tests for the question definition.
  *
@@ -35,10 +36,9 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_sketch_question
  */
-#[CoversClass(\qtype_sketch_question::class)]
 final class question_test extends \advanced_testcase {
-
     /**
      * Completeness, summary and sameness.
      */

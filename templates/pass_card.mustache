@@ -17,17 +17,18 @@
 {{!
     @template qtype_sketch/pass_card
 
-    One annotation pass: author, time, layer and edit controls, notes.
+    One annotation pass: author, time, layer and edit controls, notes. It is an item of the list in the grading panel;
+    "standalone" adds a list around it for showing the card alone, as in the example.
 
     @copyright 2026 Fliega (https://github.com/Fliega)
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
-    {"id": 1, "fullname": "Prof. James Carter", "color": "#188038", "time": "11/12/26, 21:44",
+    {"standalone": true, "id": 1, "fullname": "Prof. James Carter", "color": "#188038", "time": "11/12/26, 21:44",
      "notes": "Good use of Ohm's law.", "hasnotes": true, "canedit": false, "candelete": false, "pins": 2, "pinslabel": "2 pins",
      "grader": {"qaid": 5}, "iconeye": "", "iconpen": "", "icontrash": ""}
 }}
-<li class="qtype-sketch-pass" data-region="pass" data-pass-id="{{id}}" style="--qtype-sketch-pass: {{color}}">
+{{#standalone}}<ol class="qtype-sketch-passes list-unstyled m-0">{{/standalone}}<li class="qtype-sketch-pass" data-region="pass" data-pass-id="{{id}}" style="--qtype-sketch-pass: {{color}}">
     <div class="qtype-sketch-pass-head">
         <span class="qtype-sketch-pass-dot" aria-hidden="true"></span>
         <span class="qtype-sketch-pass-author">{{fullname}}</span>
@@ -56,4 +57,4 @@
     {{/canedit}}{{/grader}}
     {{^grader}}{{#hasnotes}}<p class="qtype-sketch-pass-text">{{notes}}</p>{{/hasnotes}}{{/grader}}
     {{#grader}}{{^canedit}}{{#hasnotes}}<p class="qtype-sketch-pass-text">{{notes}}</p>{{/hasnotes}}{{/canedit}}{{/grader}}
-</li>
+</li>{{#standalone}}</ol>{{/standalone}}

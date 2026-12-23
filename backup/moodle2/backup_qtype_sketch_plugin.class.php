@@ -37,7 +37,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class backup_qtype_sketch_plugin extends backup_qtype_plugin {
-
     /**
      * The question structure.
      *

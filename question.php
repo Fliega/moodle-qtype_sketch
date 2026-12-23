@@ -25,8 +25,6 @@
 
 use qtype_sketch\local\model;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * A sketch question: the response is one validated vector drawing, marked manually.
  *
@@ -36,7 +34,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_sketch_question extends question_with_responses {
-
     /** @var int Drawing width in px. */
     public $canvaswidth = 900;
 

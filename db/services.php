@@ -32,6 +32,7 @@ $functions = [
         'type' => 'read',
         'ajax' => true,
         'loginrequired' => true,
+        'capabilities' => 'qtype/sketch:annotate',
     ],
     'qtype_sketch_save_annotation' => [
         'classname' => \qtype_sketch\external\save_annotation::class,

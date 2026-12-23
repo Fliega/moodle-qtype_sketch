@@ -34,7 +34,6 @@ use qtype_sketch\local\annotations;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_annotations extends external_api {
-
     /**
      * Parameters.
      *
@@ -53,12 +52,14 @@ class get_annotations extends external_api {
      * @return array
      */
     public static function execute(int $questionattemptid): array {
-        ['questionattemptid' => $questionattemptid] = self::validate_parameters(self::execute_parameters(),
-            ['questionattemptid' => $questionattemptid]);
+        ['questionattemptid' => $questionattemptid] = self::validate_parameters(
+            self::execute_parameters(),
+            ['questionattemptid' => $questionattemptid]
+        );
         $attempt = annotations::attempt($questionattemptid);
         $context = \context::instance_by_id($attempt->contextid);
         self::validate_context($context);
-        require_capability('qtype/sketch:annotate', $context);
+        annotations::require_access($attempt, $context);
         $passes = array_map(static fn($row) => annotations::export($row, $context), annotations::list($questionattemptid));
         return ['passes' => $passes, 'finished' => annotations::is_finished($attempt)];
     }
