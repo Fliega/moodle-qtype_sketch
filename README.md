@@ -1,150 +1,170 @@
-<!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
-# Sketch and diagram
+# Sketch and Diagram question type for Moodle
 
-A drawing question type for Moodle: students answer with a vector sketch, teachers mark it up.
+A question type in which students answer with a vector drawing and teachers grade it with annotations.
 
+[![CI](https://github.com/Fliega/moodle-qtype_sketch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-qtype_sketch/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-qtype_sketch?include_prereleases&label=release)](https://github.com/Fliega/moodle-qtype_sketch/releases)
 ![Moodle 5.0 to 5.3](https://img.shields.io/badge/Moodle-5.0%20to%205.3-f98012)
-![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
-[![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_sketch/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_sketch/actions/workflows/ci.yml)
-![License GPL v3](https://img.shields.io/badge/license-GPL%20v3-blue)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-Circuits, free-body diagrams, graphs, molecules, maps, labelled anatomy: a lot of what students should be able to do is easier to draw than to type. `qtype_sketch` gives them a drawing area inside the quiz page, with pen and stylus pressure, shapes, labels and symbols. Teachers mark the drawing by hand, annotate it in their own layer with pins and notes, and compare it with a model solution.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) · [Web
+services](docs/web-services.md) · [Design notes](docs/design-notes.md) · [Changelog](CHANGELOG.md) ·
+[Support](SUPPORT.md)
 
-Everything runs in the Moodle page itself, with no iframe, no external scripts and no third-party libraries, so it works on locked-down exam networks.
+![Quiz question with a circuit drawn by a student, the symbol palette and snap to grid](docs/screenshots/attempt.png)
+
+## Overview
+
+Circuits, free-body diagrams, function graphs, molecules, maps and labelled anatomy are easier to draw than to describe
+in text. Sketch and Diagram provides a drawing area within the quiz page, with pen and stylus pressure, shapes, labels
+and symbols. Teachers grade the drawing manually, annotate it in a layer of their own with pins and notes, and compare
+it with a model solution.
+
+Everything runs in the Moodle page, without an embedded frame, external scripts or third-party libraries. Drawings are
+saved by the autosave of the quiz, and marks and comments use the manual grading of Moodle.
 
 ## Features
 
-- **Drawing tools.** Pen with pressure for styluses (Apple Pencil, Surface Pen, Wacom), highlighter, rubber, object eraser, line, arrow, rectangle, ellipse, text labels and a symbol palette (Ω Σ θ μ ∫ → ° and your own).
-- **Rubber that really cuts.** The rubber removes parts of strokes, shapes and labels drawn before it, without touching what is drawn later.
-- **Auto-beautify and snap to grid.** Rough lines, boxes and circles become clean shapes; points snap to a 25 px grid.
-- **Paper and background.** Blank, grid, dotted or lined paper, optionally under a teacher's background image. Any size from 200 to 4000 px.
-- **Works on any screen.** A drawing larger than the space opens in a scrollable window with a navigator. Move it with the Move view tool, Space-drag or two fingers; zoom from 25 % to 300 % with pinch, Ctrl and wheel or the buttons, or press Fit. The view follows the quiz navigation drawer as it opens and closes, and full screen is one click away.
-- **No lost work.** Every change goes into the quiz's own autosave. A copy is also kept in the browser, so a reload or a dropped connection restores the drawing.
-- **Each attempt builds on the last.** The new attempt starts with the previous drawing, which can also be shown faintly underneath.
-- **Tool governance.** The site decides which tools exist, each question decides which of those students get.
-- **Annotation passes.** Each grader draws in their own layer with numbered pins and notes, so several teachers can mark the same attempt without overwriting each other. Layers can be hidden; students see them on review.
-- **Model comparison and stroke replay.** Blend the model solution with the student's drawing, and replay the drawing in the order it was made.
-- **Backups keep the feedback.** With user data, course backups carry the annotation passes and restore them onto the restored attempts, with their authors.
-- **Logged and private.** Annotation changes appear in the quiz logs; the privacy provider covers both the teacher and the student.
+### Drawing
 
-## Use cases
+- Pen with pressure for styluses, highlighter, rubber, object eraser, line, arrow, rectangle, ellipse, text labels and a
+  symbol palette
+- The rubber removes parts of strokes, shapes and labels drawn before it, without affecting what is drawn later
+- Automatic correction of rough lines, boxes and circles to clean shapes, and snapping to a 25 px grid
+- Blank, grid, dotted or lined paper, optionally with a background image provided by the teacher
+- Drawing areas from 200 to 4000 px in width and height, with zoom from 25% to 300%, a navigator and full screen
+- A copy of the drawing in the browser that restores it after a reload or an interrupted connection
+- With *Each attempt builds on the last*, a new attempt starts with the previous drawing, which can also be shown
+  faintly in the background
 
-- Electrical engineering: draw the circuit, mark current direction, compute I. Graders pin the missing ground connection.
-- Physics: free-body diagrams with arrows and labelled forces on a dotted grid.
-- Mathematics: sketch the graph of a function on grid paper; replay shows whether the asymptotes were drawn first.
-- Biology and geography: label a diagram or map provided as background image.
-- Language courses: draw and label a scene described in the target language.
+### Grading
+
+- Annotation passes: each grader draws in a separate layer with numbered pins and notes, so that several teachers can
+  mark the same attempt
+- Layers can be hidden, and students see them on review
+- Comparison of the model solution with the drawing of the student, and replay of the strokes in their original order
+
+### Administration
+
+- Drawing tools can be limited for the site and for each question
+- Changes to annotations appear in the logs of the quiz
 
 ## Screenshots
 
-Student attempt with the symbol palette and snap to grid:
+The images show the plugin with sample data in a simplified page frame.
 
-![Student attempt](docs/screenshots/attempt.png)
+**Grading with two annotation passes and the model comparison**
 
-Grading with two annotation passes and the model comparison:
+![Grading view with the drawing of a student, annotations of two teachers and the comparison slider](docs/screenshots/grading.png)
 
-![Grading](docs/screenshots/grading.png)
+**Review by the student**
 
-Student review with the teachers' feedback:
+![Review page with the drawing, numbered pins and the notes of both teachers](docs/screenshots/review.png)
 
-![Review](docs/screenshots/review.png)
+## Compatibility
 
-## Requirements
+| | |
+| --- | --- |
+| Component | `qtype_sketch` |
+| Install path | `question/type/sketch` |
+| Moodle | 5.0 to 5.3 LTS |
+| PHP | 8.2 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested) |
+| Release | 1.0.3 (stable) |
+| Dependencies | None |
 
-- Moodle 5.0, 5.1, 5.2 or 5.3.
-- PHP 8.2 or later, as required by Moodle.
-- A browser with Pointer Events (all current browsers). Pen pressure needs a stylus and a browser that reports it.
-
-No other plugins or PHP extensions are needed.
+The browser has to support Pointer Events, as all current browsers do. Pen pressure needs a stylus and a browser that
+reports it.
 
 ## Installation
 
-1. Copy the plugin to `question/type/sketch`. On Moodle 5.1 and later that is `public/question/type/sketch`.
-2. Visit *Site administration > Notifications*, or run `php admin/cli/upgrade.php`.
-3. Optional: review *Site administration > Plugins > Question types > Sketch and diagram*.
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-qtype_sketch/releases) and upload it
+   under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to `question/type/sketch`
+   (`public/question/type/sketch` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
 
-### Quick start
+Before the plugin can be uninstalled, all questions of this type have to be deleted. The annotations are removed with
+the plugin.
 
-1. In a question bank, add a question of type *Sketch and diagram*.
-2. Choose the drawing size and paper, optionally upload a background image and a model solution.
-3. Untick tools students should not have for this question.
-4. Add the question to a quiz. After the attempt, grade it on the quiz's manual grading page: start an annotation pass, draw, pin, write notes, then enter the mark and comment as usual.
+## Configuration
 
-### Settings
+*Site administration > Plugins > Question types > Sketch and diagram*
 
 | Setting | Default | Purpose |
-|---|---|---|
-| Tools teachers may offer | all | Tools switched off here disappear from every question. |
-| Symbol palette | Ω Σ θ μ ∫ → ° π Δ ≈ ≤ ≥ √ ± | Up to 24 symbols. |
-| Maximum drawing size | 512 KB | Largest stored drawing; a dense diagram takes 50 to 150 KB. |
-| Local draft saving | 2 s | When the browser copy is written; Off disables it. |
-| Default width and height | 900 × 600 | For new questions. |
+| --- | --- | --- |
+| Tools teachers may offer | All | Tools switched off here disappear from every question |
+| Symbol palette | Ω Σ θ μ ∫ → ° π Δ ≈ ≤ ≥ √ ± | Up to 24 symbols |
+| Maximum drawing size | 512 KB | Largest stored drawing. A dense diagram takes about 50 to 150 KB. |
+| Local draft saving | 2 seconds | When the copy in the browser is written. *Off* disables it. |
+| Default width and height | 900 × 600 px | For new questions |
 
-### Uninstalling
+## Quick start
 
-Uninstall from *Site administration > Plugins > Plugins overview*. Questions of this type must be deleted first, as for any question type. The annotation table is removed with the plugin.
+1. In a question bank, add a question of type *Sketch and diagram*.
+2. Choose the drawing size and paper, and optionally upload a background image and a model solution.
+3. Deselect tools that students should not have for this question.
+4. Add the question to a quiz. After the attempt, open the manual grading page of the quiz, start an annotation pass,
+   and enter the mark and comment as usual.
 
 ## Capabilities
 
-| Capability | Default | Allows |
-|---|---|---|
-| `qtype/sketch:annotate` | Teacher, Non-editing teacher, Manager | Create and edit own annotation passes on finished attempts. |
-| `qtype/sketch:deleteanyannotation` | Teacher, Manager | Delete other graders' passes. |
+| Capability | Default roles | Purpose |
+| --- | --- | --- |
+| `qtype/sketch:annotate` | Non-editing teacher, editing teacher, manager | Create and edit own annotation passes on finished attempts |
+| `qtype/sketch:deleteanyannotation` | Editing teacher, manager | Delete annotation passes of other graders |
 
 ## Web services
 
-Three AJAX functions serve the grading view. They need a normal login session and `qtype/sketch:annotate` in the quiz context and, with separate groups, a group in common with the student or `moodle/site:accessallgroups`; there is no external consumer, so the plugin creates no service, user or token.
+Three AJAX functions serve the grading view. They need a login session and `qtype/sketch:annotate` in the context of the
+quiz. With separate groups, they also need a group in common with the student or `moodle/site:accessallgroups`.
+Parameters, responses and errors are described in [Web services](docs/web-services.md).
 
 | Function | Purpose |
-|---|---|
-| `qtype_sketch_get_annotations(questionattemptid)` | Lists the passes on an attempt. |
-| `qtype_sketch_save_annotation(questionattemptid, annotationid = 0, drawing = null, notes = null, color = null, expectedmodified = 0)` | Creates a pass (`annotationid` 0) or updates the parts that are not null. With `expectedmodified`, a pass changed elsewhere in the meantime is refused with `errorconflict`. |
-| `qtype_sketch_delete_annotation(annotationid)` | Deletes a pass: the author, or `deleteanyannotation`. |
+| --- | --- |
+| `qtype_sketch_get_annotations` | List the annotation passes on an attempt |
+| `qtype_sketch_save_annotation` | Create or update a pass |
+| `qtype_sketch_delete_annotation` | Delete a pass |
 
-Example response of `qtype_sketch_save_annotation`:
+## Security and privacy
 
-```json
-{"id": 31, "userid": 7, "fullname": "Dr. Lena Weber", "color": "#d93025",
- "drawing": "{\"v\":1,\"items\":[{\"id\":\"r3\",\"k\":\"pin\",\"t\":3,\"x\":372,\"y\":112,\"n\":1}]}",
- "notes": "#1: Masseverbindung fehlt.", "timecreated": 1797017000, "timemodified": 1797017042,
- "timestr": "11/12/26, 21:44", "canedit": true, "candelete": true}
-```
+- Drawings are stored as a list of shapes that the server validates and converts to SVG itself. Markup sent by a browser
+  is never stored or displayed.
+- Drawings of students are question responses and are handled by the question engine and the quiz.
+- The plugin stores annotation passes: the teacher who wrote them, their drawing and notes, on the attempt of a student.
+  The Privacy API exports and deletes them for both the teacher and the student.
+- A copy of an unfinished drawing is kept in the browser of the student unless *Local draft saving* is off.
 
-Errors: `errornoattempt`, `errornotfinished` (the attempt is still being answered), `errornoannotation`, `errornotowner`, `errorconflict`, and the standard capability errors.
+## Backup and restore
 
-## Privacy
-
-Student drawings are question responses and are handled by the question engine and the quiz. This plugin stores annotation passes: the teacher who wrote them, their drawing and notes, on a student's attempt. The privacy provider exports and deletes them for both the teacher and the student.
-
-## Design notes
-
-Some choices differ from what a drawing plugin might be expected to do. They are deliberate.
-
-- **Drawings are stored as a vector model, not as SVG markup.** Each drawing is a list of shapes (kind, coordinates, colour, text) that the server validates value by value and turns into SVG itself. Nothing a browser sends can become markup, script or an external link, so no SVG sanitiser is needed. The ordered list also makes stroke replay possible.
-- **Marks and comments use Moodle's manual grading.** The annotation panel adds drawing and notes; the mark and the general comment stay in the standard form, so reports, regrading and gradebook work as usual.
-- **Annotations are made on finished attempts only.** Teachers cannot write on a drawing a student is still working on.
-- **Annotations travel with the question in backups.** Moodle gives question types a backup hook on the question, not on attempts. Passes are therefore written with their question (only with user data, and only for attempts in the course being backed up), parked during restore, and attached in the after-restore phase, once the attempts exist and their new ids are known. Passes whose attempt or author is not part of the restore are left out rather than attached to the wrong place.
-- **Other graders' passes appear with Refresh**, not live. Each pass belongs to one teacher, and saves carry a modification time, so nothing is overwritten.
+Questions are included in backups and can be exchanged as Moodle XML. Course backups with user data also contain the
+annotation passes and restore them to the restored attempts with their authors. Passes whose attempt or author is not
+part of the restore are left out.
 
 ## Known limitations
 
-- **No Moodle App support yet.** The app shows its standard message for unsupported question types and offers to open the quiz in the browser.
-- Pen pressure depends on the device and browser; mouse and touch draw at a constant width.
-- Drawings are limited by the site's maximum drawing size. When it is reached the last stroke is refused and the student is told why.
+- The Moodle App is not supported. It shows its standard message for unsupported question types and offers to open the
+  quiz in the browser.
+- Pen pressure depends on the device and browser; mouse and touch draw with a constant width.
+- Drawings are limited by the maximum drawing size of the site. When it is reached, the last stroke is refused and the
+  student is told why.
+- Annotation passes of other graders appear after *Refresh*, not immediately.
+- Drawings are graded manually. There is no automatic grading.
 
 ## Roadmap
 
-- Moodle App support for drawing and review.
-- Lasso selection and moving of shapes.
-- Rubric-style criteria linked to pins.
-- Export of an annotated attempt as PDF.
+- Moodle App support for drawing and review
+- Lasso selection and moving of shapes
+- Criteria linked to pins, similar to a rubric
+- Export of an annotated attempt as PDF
 
-## Contributing
+## Support and contributing
 
-Issues and pull requests are welcome. Please run `moodle-plugin-ci` locally (phpcs, phpdoc, mustache, grunt, PHPUnit and Behat) and keep `amd/build` in sync with `grunt amd`.
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 
-GNU GPL v3 or later. Copyright 2026 Fliega ([github.com/Fliega](https://github.com/Fliega)).
-
-Use at your own risk.
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or
+later](LICENSE). Provided without warranty; use at your own risk.

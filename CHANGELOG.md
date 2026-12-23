@@ -1,9 +1,9 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
-# Changes
+# Changelog
 
 ## 1.0.3 (2026-12-23)
 
-Security release. Please update.
+Security release. Updating is recommended for every site.
 
 - In activities with separate groups, teachers without access to all groups can load, save and delete annotation passes only for students of their own groups, as in the quiz itself.
 - Checking a broken drawing path no longer takes very long. A prepared answer could keep the server busy.
