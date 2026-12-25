@@ -63,11 +63,13 @@ class restore_qtype_sketch_plugin extends restore_qtype_plugin {
         if (!$this->get_mappingid('question_created', $this->get_old_parentid('question'))) {
             return;
         }
-        $defaults = qtype_sketch::default_options();
+        // A restore from the command line has not loaded the question type yet.
+        $qtype = question_bank::get_qtype('sketch');
+        $defaults = $qtype::default_options();
         $record = (object)[
             'questionid' => $this->get_new_parentid('question'),
-            'canvaswidth' => qtype_sketch::clamp_size((int)($data->canvaswidth ?? $defaults->canvaswidth)),
-            'canvasheight' => qtype_sketch::clamp_size((int)($data->canvasheight ?? $defaults->canvasheight)),
+            'canvaswidth' => $qtype::clamp_size((int)($data->canvaswidth ?? $defaults->canvaswidth)),
+            'canvasheight' => $qtype::clamp_size((int)($data->canvasheight ?? $defaults->canvasheight)),
             'bgtemplate' => (string)($data->bgtemplate ?? 'blank'),
             'enabledtools' => (string)($data->enabledtools ?? $defaults->enabledtools),
             'ghostprevious' => (int)($data->ghostprevious ?? 1),

@@ -1,6 +1,15 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.0.4 (2026-12-25)
+
+- A question can be restored with the command line tools of Moodle. Restoring stopped with "Class qtype_sketch not found" before.
+- Notes on a drawing may contain text such as "n<30".
+- Teachers see the model answer while they grade, also when the review options hide the right answer.
+- One long stroke is kept, up to the size limit of the whole drawing.
+- An answer that was not changed is no longer saved as a new one when the page prints it differently.
+- Layout: drawings and their tools never widen the page of a quiz, and small labels and buttons are larger.
+
 ## 1.0.3 (2026-12-23)
 
 Security release. Updating is recommended for every site.

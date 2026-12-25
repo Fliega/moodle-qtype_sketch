@@ -188,7 +188,8 @@ final class annotations {
             $drawing = model::parse($drawing, model::ANNOTATION_KINDS)->to_json();
         }
         if ($notes !== null) {
-            $notes = \core_text::substr(trim(clean_param($notes, PARAM_TEXT)), 0, self::MAX_NOTES);
+            // Plain text, escaped wherever it is shown: PARAM_TEXT would cut or refuse notes such as "n<30".
+            $notes = \core_text::substr(trim(clean_param($notes, PARAM_RAW)), 0, self::MAX_NOTES);
         }
         if ($colour !== null) {
             $colour = model::colour($colour);

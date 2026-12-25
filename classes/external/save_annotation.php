@@ -45,7 +45,7 @@ class save_annotation extends external_api {
             'questionattemptid' => new external_value(PARAM_INT, 'Question attempt id'),
             'annotationid' => new external_value(PARAM_INT, 'Pass id, 0 for a new pass', VALUE_DEFAULT, 0),
             'drawing' => new external_value(PARAM_RAW, 'Vector model as JSON, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
-            'notes' => new external_value(PARAM_TEXT, 'Notes, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
+            'notes' => new external_value(PARAM_RAW, 'Notes as plain text, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
             'color' => new external_value(PARAM_TEXT, 'Colour #rrggbb, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
             'expectedmodified' => new external_value(
                 PARAM_INT,

@@ -56,6 +56,11 @@ final class question_test extends \advanced_testcase {
         $this->assertNull($q->summarise_response($empty));
         $this->assertTrue($q->is_same_response($drawn, $drawn));
         $this->assertFalse($q->is_same_response($empty, $drawn));
+        // Leaving a page unchanged sends the drawing as the server printed it.
+        $printed = ['answer' => $q->get_model($drawn)->to_json()];
+        $this->assertSame($drawn, $printed);
+        $spaced = ['answer' => str_replace(',', ', ', $drawn['answer'])];
+        $this->assertTrue($q->is_same_response($spaced, ['answer' => $q->get_model($spaced)->to_json()]));
         $this->assertNull($q->get_correct_response());
         $this->assertSame(['answer' => PARAM_RAW], $q->get_expected_data());
     }
@@ -71,6 +76,11 @@ final class question_test extends \advanced_testcase {
         $this->assertFalse(\qtype_sketch_question::may_see_model($options));
         $options->manualcomment = question_display_options::EDITABLE;
         $this->assertTrue(\qtype_sketch_question::may_see_model($options));
+        // A separate request for the image of the grading page: visible comment with a link to its form.
+        $options->manualcomment = question_display_options::VISIBLE;
+        $options->manualcommentlink = new \moodle_url('/mod/quiz/comment.php');
+        $this->assertTrue(\qtype_sketch_question::may_see_model($options));
+        $options->manualcommentlink = null;
         $options->manualcomment = question_display_options::HIDDEN;
         $options->rightanswer = question_display_options::VISIBLE;
         $this->assertTrue(\qtype_sketch_question::may_see_model($options));

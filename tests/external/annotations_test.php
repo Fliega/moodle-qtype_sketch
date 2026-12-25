@@ -114,6 +114,23 @@ final class annotations_test extends \advanced_testcase {
     }
 
     /**
+     * Notes are plain text: signs that look like HTML come back unchanged.
+     */
+    public function test_notes_with_special_characters(): void {
+        $this->resetAfterTest();
+        $this->setup_quiz();
+        $qaid = $this->make_attempt();
+        $this->setUser($this->teacher);
+        $notes = 'n<30, R1 & R2 <b>größer</b> "光"';
+        $saved = $this->call('qtype_sketch_save_annotation', ['questionattemptid' => $qaid, 'notes' => $notes]);
+        $this->assertFalse($saved['error'], json_encode($saved));
+        $this->assertSame($notes, $saved['data']['notes']);
+        $list = $this->call('qtype_sketch_get_annotations', ['questionattemptid' => $qaid]);
+        $this->assertFalse($list['error'], json_encode($list));
+        $this->assertSame($notes, $list['data']['passes'][0]['notes']);
+    }
+
+    /**
      * A stale modification time is refused, so two windows never overwrite each other.
      */
     public function test_conflict(): void {

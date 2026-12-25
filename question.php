@@ -153,7 +153,9 @@ class qtype_sketch_question extends question_with_responses {
      * @return bool
      */
     public function is_same_response(array $prevresponse, array $newresponse) {
-        return question_utils::arrays_same_at_key_missing_is_blank($prevresponse, $newresponse, 'answer');
+        // The page may print a stored drawing differently, for example without a broken shape. That is not a new answer.
+        return question_utils::arrays_same_at_key_missing_is_blank($prevresponse, $newresponse, 'answer')
+            || $this->get_model($prevresponse)->to_json() === $this->get_model($newresponse)->to_json();
     }
 
     /**
@@ -184,6 +186,9 @@ class qtype_sketch_question extends question_with_responses {
      * @return bool
      */
     public static function may_see_model(question_display_options $options): bool {
-        return !empty($options->rightanswer) || (int)$options->manualcomment === question_display_options::EDITABLE;
+        // The grading page is EDITABLE only while it is drawn. When its image is loaded, the link to the comment form
+        // tells a grader apart, and the behaviour has already hidden the right answer.
+        return !empty($options->rightanswer) || (int)$options->manualcomment === question_display_options::EDITABLE
+            || !empty($options->manualcommentlink);
     }
 }
