@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace qtype_sketch;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -190,5 +191,27 @@ final class backup_test extends \advanced_testcase {
         // Without user data there are no attempts, so no passes either.
         $this->backup_and_restore((int)$course->id, false);
         $this->assertSame(2, $DB->count_records('qtype_sketch_annotations'));
+    }
+
+    /**
+     * The options are restored in a process that has not used the question type yet, as on the command line.
+     */
+    #[RunInSeparateProcess]
+    public function test_restore_loads_the_question_type(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        require_once($CFG->dirroot . '/question/type/sketch/backup/moodle2/restore_qtype_sketch_plugin.class.php');
+        $this->assertFalse(class_exists(\qtype_sketch::class, false));
+
+        $step = $this->createStub(\restore_structure_step::class);
+        $step->method('get_mappingid')->willReturn(1);
+        $step->method('get_old_parentid')->willReturn(7);
+        $step->method('get_new_parentid')->willReturn(4711);
+        $plugin = new \restore_qtype_sketch_plugin('qtype', 'sketch', $step);
+        $plugin->process_sketch(['id' => 1, 'canvaswidth' => 1200]);
+
+        $options = $DB->get_record('qtype_sketch_options', ['questionid' => 4711], '*', MUST_EXIST);
+        $this->assertEquals(1200, $options->canvaswidth);
+        $this->assertEquals(\qtype_sketch::default_options()->canvasheight, $options->canvasheight);
     }
 }

@@ -22,7 +22,9 @@
     border: 1px solid var(--qtype-sketch-border);
     border-radius: var(--bs-border-radius-lg, .5rem);
     background: var(--bs-body-bg, #fff);
-    max-width: 100%;
+    /* The question is a flex item and grows with its widest content. Without a width of its own a drawing never widens the page. */
+    width: 0;
+    min-width: 100%;
 }
 .qtype-sketch-toolbar {
     display: flex;
@@ -37,6 +39,7 @@
 }
 .qtype-sketch-group {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: .15rem;
     padding-right: .5rem;
@@ -138,11 +141,17 @@
     align-items: center;
     gap: .5rem;
 }
+.qtype-sketch-onion,
+.qtype-sketch-replay {
+    max-width: 100%;
+}
 .qtype-sketch-onion .form-range {
     width: 9rem;
+    min-width: 3rem;
 }
 .qtype-sketch-replay .form-range {
     width: 14rem;
+    min-width: 3rem;
 }
 .qtype-sketch-body {
     display: flex;
@@ -294,9 +303,10 @@
 .qtype-sketch-pass-time {
     color: var(--qtype-sketch-muted);
 }
-.qtype-sketch-pass-pins {
+.badge.qtype-sketch-pass-pins {
     background: var(--qtype-sketch-pass);
     color: #fff;
+    font-size: .75rem;
 }
 .qtype-sketch-pass-actions {
     margin-left: auto;

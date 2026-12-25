@@ -42,7 +42,7 @@ final class annotation_structure {
             'fullname' => new external_value(PARAM_TEXT, 'Author name'),
             'color' => new external_value(PARAM_TEXT, 'Colour, #rrggbb'),
             'drawing' => new external_value(PARAM_RAW, 'Validated vector model as JSON'),
-            'notes' => new external_value(PARAM_TEXT, 'Notes, plain text'),
+            'notes' => new external_value(PARAM_RAW, 'Notes, plain text'),
             'timecreated' => new external_value(PARAM_INT, 'Created'),
             'timemodified' => new external_value(PARAM_INT, 'Last change'),
             'timestr' => new external_value(PARAM_TEXT, 'Last change, formatted for the current user'),

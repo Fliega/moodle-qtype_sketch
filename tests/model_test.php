@@ -82,7 +82,7 @@ final class model_test extends \advanced_testcase {
             range(1, $count)
         )]);
         $valid = ['M1 2', 'M10 10L50 20L50 24L10 14Z', 'M-1.5,2.25 L 3,4 C1 2 3 4 5 6 Z', 'M0 0 11 11 22 22',
-            'M0 0Q1 2 3 4ZM5 5L6 6', 'M0 0' . str_repeat('L11.5 -11.5', 3000) . 'Z'];
+            'M0 0Q1 2 3 4ZM5 5L6 6', 'M0 0' . str_repeat('L11.5 -11.5', 30000) . 'Z'];
         foreach ($valid as $path) {
             $this->assertSame([$path], array_column(model::parse($drawing($path))->items(), 'd'));
         }

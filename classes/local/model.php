@@ -40,9 +40,6 @@ final class model {
     /** @var int Maximum number of shapes in one drawing. */
     public const MAX_ITEMS = 5000;
 
-    /** @var int Maximum length of one path. */
-    public const MAX_PATH = 40000;
-
     /** @var string[] Shape kinds a student drawing may contain. */
     public const STUDENT_KINDS = ['ink', 'hl', 'line', 'arrow', 'rect', 'ellipse', 'text', 'stamp', 'erase'];
 
@@ -268,9 +265,10 @@ final class model {
      * @return string|null
      */
     private static function path($value): ?string {
-        if (!is_string($value) || $value === '' || strlen($value) > self::MAX_PATH) {
+        if (!is_string($value) || $value === '') {
             return null;
         }
+        // One long stroke may fill the whole drawing: its length is limited by the size of the drawing alone, as in the editor.
         // The possessive quantifiers never split a number again, so the time grows only with the length of the path.
         if (!preg_match('/^M[-0-9.]++[ ,][-0-9.]++(?:[ ,]*+[MLQCZ]?+[ ,]*+[-0-9.]++[ ,][-0-9.]++|[ ,]*+Z)*+$/', $value)) {
             return null;
@@ -363,7 +361,7 @@ final class model {
     public function to_json(): string {
         return json_encode(
             ['v' => self::VERSION, 'items' => $this->items],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
     }
 }
