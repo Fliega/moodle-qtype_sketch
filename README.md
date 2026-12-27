@@ -70,7 +70,7 @@ The images show the plugin with sample data in a simplified page frame.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.5 (stable) |
+| Release | 1.0.6 (stable) |
 | Dependencies | None |
 
 The browser has to support Pointer Events, as all current browsers do. Pen pressure needs a stylus and a browser that
@@ -78,17 +78,19 @@ reports it.
 
 ## Quality
 
-| What | How much, version 1.0.5 |
+| What | How much, version 1.0.6 |
 | --- | --- |
 | Unit tests | 36 tests with 230 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
-| Browser tests | 5 scenarios with 70 steps in Chrome on Moodle 5.3 |
+| Browser tests | 5 scenarios with 71 steps in Chrome and Firefox on Moodle 5.3 |
 | Drawing | Mouse, touch and pen events in Chrome, a stroke with 200,000 movements, 1,000 lines, and a drawing at the size limit with 1,104 shapes |
 | Outages | Slow, refusing and hanging server, lost answer, reload, page change without network and an ended session, for drawings of students and notes of teachers; one attempt on two devices, also with wrong clocks |
 | Trial with realistic data | 300 students, 4 questions, two quizzes with 300 attempts each: marking by hand, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |
 | Update | Pages of all attempts compared with those of version 1.0.4 on the same data: drawings, marks and notes the same |
 | Security | Pages, reports and web services called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
 
-Not tested: real phones, tablets and pens, Safari, Firefox and screen readers in this version, and more than 300 students
+Drawing, outages, trial, update and security were tried with 1.0.5; 1.0.6 only changes when two buttons of the marking page can be used.
+
+Not tested: real phones, tablets and pens, Safari and screen readers in this version, and more than 300 students
 at the same moment. The figures do not replace a trial on your own site. The [test
 plan](https://github.com/Fliega/moodle-qtype_sketch/blob/main/docs/TEST_PLAN.md) describes all cases, the test data and
 the measured times.

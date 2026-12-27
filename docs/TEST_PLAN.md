@@ -123,6 +123,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-45 Open the same pass in two windows and change it in both. The second one is told that the pass was changed
   elsewhere. After *Refresh*, it shows the other text and can be edited. (automatic)
 - [ ] TP-46 Draw a pass up to the size limit. The last stroke is refused with a message, the pass stays as it was. (automatic)
+- [ ] TP-50 Open the marking window with a slow connection (network limit of the browser) and click *New annotation pass* at once.
+  The button is grey until the page is ready; after that, one click makes one pass.
 - [ ] TP-47 *New annotation pass* with a double click makes one pass.
 - [ ] TP-48 *Compare* fades between the drawing and the model solution of question 2. *Replay* shows the strokes in the order
   in which they were drawn.

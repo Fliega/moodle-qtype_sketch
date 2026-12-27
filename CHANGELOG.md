@@ -1,6 +1,12 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.0.6 (2026-12-27)
+
+- Marking: a click on *New annotation pass* or *Refresh annotations* right after the page had opened was lost on slow connections. The two
+  buttons can be used only once the page is ready for them.
+- All browser tests also run in Firefox now.
+
 ## 1.0.5 (2026-12-26)
 
 Fixed for students:
