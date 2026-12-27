@@ -104,6 +104,9 @@ Cases marked (automatic) are also covered by a unit or browser test.
   deleted line stays away. Repeat it with the clock of A set one hour ahead.
 - [ ] TP-39 Draw, press *Finish attempt*. On the summary, *Application > IndexedDB > qtype_sketch* and the session storage hold
   no copy. The same when the drawing is on the last page and the quiz is submitted at once.
+- [ ] TP-29 A quiz with 10 sketch questions, one per page, each with a drawing. Submit it, close the tab before the review has
+  loaded, and open the dashboard half an hour later. The browser holds no copy any more. With *Performance info* switched on, the
+  dashboard then needs as many database queries as before the quiz. (automatic: the queries of the plugin)
 
 ## Notes on a drawing, as a teacher
 
@@ -172,6 +175,7 @@ The trial with realistic data, on a running site with the course of the script.
 | 1,000 lines | 105 KB | kept, no pause while drawing |
 | Drawing at the limit | 1,104 shapes, 524,237 bytes | the same after two page changes |
 | Review of an attempt with 4 questions | 0.33 s, 90 database reads | 1 s |
+| Preferences page before a quiz with 10 drawings, first page after it, later pages | 26, 28 and 26 database reads | no extra reads on later pages |
 | Editing form | 0.36 s | 1.5 s |
 | Results and responses of 300 attempts | 0.39 s and 0.34 s | 3 s |
 | Backup with 300 students, two quizzes | 15 s, 13.5 MB | 2 min |

@@ -80,7 +80,7 @@ reports it.
 
 | What | How much, version 1.0.5 |
 | --- | --- |
-| Unit tests | 32 tests with 210 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
+| Unit tests | 34 tests with 221 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
 | Browser tests | 5 scenarios with 70 steps in Chrome on Moodle 5.3 |
 | Drawing | Mouse, touch and pen events in Chrome, a stroke with 200,000 movements, 1,000 lines, and a drawing at the size limit with 1,104 shapes |
 | Outages | Slow, refusing and hanging server, lost answer, reload, page change without network and an ended session, for drawings of students and notes of teachers; one attempt on two devices, also with wrong clocks |

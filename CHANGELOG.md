@@ -8,7 +8,7 @@ Fixed for students:
 - Strokes drawn after the last autosave of the quiz were lost when the page was reloaded: the copy in the browser was thrown away as soon as the server had stored anything. The newer copy is now restored.
 - A drawing was lost when *Next* or *Finish attempt* was pressed without a connection or after the session had ended, because the copy was deleted before the server had the drawing. It now stays until the drawing has arrived, also after logging in again.
 - Strokes that were deleted on a second device came back when the attempt was opened again on the first one, because of the copy in its browser. The copy is now ignored when the server has an answer that is newer.
-- The copy in the browser is deleted as soon as the next page shows that the drawing has arrived. Until now it stayed until the question or its review was opened again.
+- The copy in the browser is deleted as soon as the next page shows that the drawing has arrived. Until now it stayed until the question or its review was opened again. Moodle asks for this with one query per page until the attempt is finished, for a day at most.
 - With a pen, nothing was drawn while the palm rested on the screen.
 - With automatic correction switched on, a very long stroke (about 100,000 movements and more) disappeared.
 - Drawings with more than 5,000 shapes were cut without a message. The last change is now refused, as at the size limit.

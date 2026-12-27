@@ -82,6 +82,73 @@ final class browser_copies_test extends \advanced_testcase {
     }
 
     /**
+     * After the submission the drawing is named once more, however late the next page is opened, and then forgotten.
+     */
+    public function test_forgotten_after_submission(): void {
+        global $DB, $SESSION;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->setup_quiz();
+        $qaids = array_map(fn() => $this->make_attempt(false), range(1, 10));
+        $this->setUser($this->student);
+        $keys = array_map(fn($qaid) => $this->open_page($qaid), $qaids);
+        $this->assertSame([], browser_copies::arrived());
+        $this->assertSame($keys, array_column(browser_copies::arrived(), 'key'));
+        // Open questions stay remembered, and one query is enough for all of them.
+        $reads = $DB->perf_get_reads();
+        $this->assertSame([], browser_copies::arrived());
+        $this->assertSame(1, $DB->perf_get_reads() - $reads);
+        $this->assertCount(10, $SESSION->qtype_sketch_open);
+
+        $last = str_replace('50', '70', \qtype_sketch_test_helper::DRAWING);
+        foreach ($qaids as $qaid) {
+            $quba = $this->usage($qaid);
+            $quba->process_action($quba->get_first_question_number(), ['answer' => $last]);
+            $quba->finish_all_questions();
+            \question_engine::save_questions_usage_by_activity($quba);
+        }
+        $expected = array_map(fn($key) => ['key' => $key, 'hash' => browser_copies::hash($last)], $keys);
+        $this->assertSame($expected, browser_copies::arrived());
+        $reads = $DB->perf_get_reads();
+        $this->assertSame([], browser_copies::arrived());
+        $this->assertSame(0, $DB->perf_get_reads() - $reads);
+        $this->assertSame([], $SESSION->qtype_sketch_open);
+    }
+
+    /**
+     * Drawings of a deleted attempt and those older than the copy in the browser are forgotten too.
+     */
+    public function test_forgotten_when_gone_or_old(): void {
+        global $SESSION;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->setup_quiz();
+        $qaids = array_map(fn() => $this->make_attempt(false), range(1, 3));
+        $this->setUser($this->student);
+        [, $old, $open] = array_map(fn($qaid) => $this->open_page($qaid), $qaids);
+        browser_copies::arrived();
+        \question_engine::delete_questions_usage_by_activity($this->usage($qaids[0])->get_id());
+        $SESSION->qtype_sketch_open[$old]['time'] = time() - DAYSECS - 10;
+        $this->assertSame([$open], array_column(browser_copies::arrived(), 'key'));
+        $this->assertSame([$open], array_keys($SESSION->qtype_sketch_open));
+    }
+
+    /**
+     * Shows the question to the student.
+     *
+     * @param int $qaid Id of the question attempt.
+     * @return string Name of the copy in the browser.
+     */
+    private function open_page(int $qaid): string {
+        global $PAGE;
+        $PAGE->set_url('/');
+        $quba = $this->usage($qaid);
+        $slot = $quba->get_first_question_number();
+        $quba->render_question($slot, new \question_display_options());
+        return 'qtype_sketch:' . $this->student->id . ':' . $quba->get_id() . ':' . $slot;
+    }
+
+    /**
      * The usage of an attempt, loaded again.
      *
      * @param int $qaid Id of the question attempt.
