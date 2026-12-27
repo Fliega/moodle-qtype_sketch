@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace qtype_sketch\output;
 
 use qtype_sketch\local\annotations;
+use qtype_sketch\local\browser_copies;
 use qtype_sketch\local\model;
 use qtype_sketch\local\svg_renderer;
 use qtype_sketch\local\tools;
@@ -123,6 +124,11 @@ class sketch_area implements \renderable, \templatable {
             'label' => get_string('drawinglabel', 'qtype_sketch', $qa->get_slot()),
         ]);
 
+        $draftkey = 'qtype_sketch:' . $USER->id . ':' . $qa->get_usage_id() . ':' . $qa->get_slot();
+        if (!$readonly && $qaid) {
+            browser_copies::remember($draftkey, $qa);
+        }
+
         $toolnames = $readonly ? [] : tools::effective((string)$question->enabledtools);
         $this->data = [
             'uniqid' => $prefix,
@@ -150,7 +156,9 @@ class sketch_area implements \renderable, \templatable {
                 'maxitems' => model::MAX_ITEMS,
                 'draftinterval' => (int)(get_config('qtype_sketch', 'draftinterval') === false ? 2
                     : get_config('qtype_sketch', 'draftinterval')),
-                'draftkey' => 'qtype_sketch:' . $USER->id . ':' . $qa->get_usage_id() . ':' . $qa->get_slot(),
+                'draftkey' => $draftkey,
+                'now' => time(),
+                'answertime' => $current === null ? 0 : (int)$qa->get_last_step_with_qt_var('answer')->get_timecreated(),
                 'grid' => svg_renderer::GRID,
                 'qaid' => $qaid,
                 'userid' => (int)$USER->id,

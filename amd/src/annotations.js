@@ -352,11 +352,15 @@ class Grading {
     save(id) {
         const entry = this.timers.get(id);
         window.clearTimeout(entry.timer);
-        entry.running = (entry.running ? entry.running.then(() => this.send(id, entry)) : this.send(id, entry)).finally(() => {
-            entry.running = null;
-            entry.pending?.resolve();
+        const running = (entry.running ? entry.running.then(() => this.send(id, entry)) : this.send(id, entry)).finally(() => {
+            // Another save may be waiting for this one. Then the next has to wait for that.
+            if (entry.running === running) {
+                entry.running = null;
+                entry.pending?.resolve();
+            }
         });
-        return entry.running;
+        entry.running = running;
+        return running;
     }
 
     /**

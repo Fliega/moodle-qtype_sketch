@@ -81,6 +81,36 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
+     * The limit holds for requests that bypass the page. Stored drawings are graded again as they are.
+     */
+    public function test_new_drawings_over_the_limit_are_refused(): void {
+        $this->resetAfterTest();
+        $q = \test_question_maker::make_question('sketch', 'plain');
+        set_config('maxresponsekb', 32, 'qtype_sketch');
+        $drawing = static fn(int $length): array => ['answer' => json_encode(['v' => 1, 'items' => [
+            ['id' => 'a', 'k' => 'ink', 'd' => 'M1 1' . str_repeat('L10.5 20.5', $length) . 'Z', 'c' => '#000000'],
+        ]])];
+        $small = ['answer' => \qtype_sketch_test_helper::DRAWING];
+        [$large, $larger, $medium] = [$drawing(5000), $drawing(6000), $drawing(4000)];
+        // Graded again: nothing is sent.
+        $this->assertFalse($q->is_same_response($small, $large));
+        try {
+            $_POST = ['q1:1_answer' => $large['answer']];
+            $this->assertTrue($q->is_same_response($small, $large));
+            $this->assertTrue($q->is_same_response([], $large));
+            // A drawing that was stored before the limit was lowered can be changed, but does not grow.
+            $_POST = ['q1:1_answer' => $medium['answer']];
+            $this->assertFalse($q->is_same_response($large, $medium));
+            $_POST = ['q1:1_answer' => $larger['answer']];
+            $this->assertTrue($q->is_same_response($large, $larger));
+            $_POST = ['q1:1_answer' => $small['answer']];
+            $this->assertFalse($q->is_same_response([], $small));
+        } finally {
+            $_POST = [];
+        }
+    }
+
+    /**
      * The model answer is only for graders or when the right answer is shown.
      */
     public function test_model_visibility(): void {

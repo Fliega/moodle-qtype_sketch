@@ -26,6 +26,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable no-bitwise */
+
 const NAME = 'qtype_sketch';
 
 const TABLE = 'drafts';
@@ -131,6 +133,34 @@ export const remove = (key) => {
     }
     table((drafts) => drafts.delete(key));
 };
+
+/**
+ * Short hash of a string, the same as in the class browser_copies.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export const hash = (text) => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(36);
+};
+
+/**
+ * Deletes the copies of drawings that have arrived at the server. A copy with later strokes stays.
+ *
+ * @param {Array} arrived Objects with "key" and "hash" of the stored answer.
+ * @returns {Promise}
+ */
+export const clean = (arrived) => Promise.all(arrived.map(async(drawing) => {
+    const draft = await read(drawing.key);
+    if (draft && hash(draft.json) === drawing.hash) {
+        remove(drawing.key);
+    }
+}));
 
 /**
  * Writes the copies.

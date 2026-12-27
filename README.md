@@ -80,10 +80,10 @@ reports it.
 
 | What | How much, version 1.0.5 |
 | --- | --- |
-| Unit tests | 29 tests with 196 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
+| Unit tests | 32 tests with 210 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
 | Browser tests | 5 scenarios with 70 steps in Chrome on Moodle 5.3 |
 | Drawing | Mouse, touch and pen events in Chrome, a stroke with 200,000 movements, 1,000 lines, and a drawing at the size limit with 1,104 shapes |
-| Outages | Slow, refusing and hanging server, lost answer, reload, page change without network and an ended session, for drawings of students and notes of teachers |
+| Outages | Slow, refusing and hanging server, lost answer, reload, page change without network and an ended session, for drawings of students and notes of teachers; one attempt on two devices, also with wrong clocks |
 | Trial with realistic data | 300 students, 4 questions, two quizzes with 300 attempts each: marking by hand, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |
 | Update | Pages of all attempts compared with those of version 1.0.4 on the same data: drawings, marks and notes the same |
 | Security | Pages, reports and web services called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
@@ -150,7 +150,7 @@ Parameters, responses and errors are described in [Web services](docs/web-servic
 - The plugin stores annotation passes: the teacher who wrote them, their drawing and notes, on the attempt of a student.
   The Privacy API exports and deletes them for both the teacher and the student.
 - A copy of an unfinished drawing is kept in the browser of the student unless *Local draft saving* is off. It is deleted
-  when the drawing is seen on the server, when the finished attempt is opened, when another person opens a question of
+  on the next page of the site after the drawing has arrived on the server, when another person opens a question of
   this type in the same browser, or when the student opens one more than a day later.
 
 ## Backup and restore

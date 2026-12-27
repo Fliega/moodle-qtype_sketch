@@ -99,11 +99,18 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-36 Set *Local draft saving* to *Off*. No copy is made; pages and autosave work as before.
 - [ ] TP-37 Open the attempt in two tabs, draw in both, press *Next page* in the first and then in the second. Moodle refuses
   the second with "You have entered data outside the normal sequence". The drawing of the first tab is stored.
+- [ ] TP-38 Browser A: draw three lines, wait for the autosave, draw a fourth and delete it with *Undo*, close the window. A
+  minute later, open the attempt in browser B, delete one line and press *Next page*. Open the attempt in browser A again: the
+  deleted line stays away. Repeat it with the clock of A set one hour ahead.
+- [ ] TP-39 Draw, press *Finish attempt*. On the summary, *Application > IndexedDB > qtype_sketch* and the session storage hold
+  no copy. The same when the drawing is on the last page and the quiz is submitted at once.
 
 ## Notes on a drawing, as a teacher
 
 - [ ] TP-40 Slow server (network tab: 5 seconds delay): draw, and two seconds later draw again and type. Both are saved, no
   message "Changed elsewhere".
+- [ ] TP-55 Slow server (5 seconds): type three times into the notes with two seconds between. No message "Changed elsewhere", and
+  after *Refresh* the whole text is there.
 - [ ] TP-41 Switch the network off, draw and type. "Not saved" appears with one message. Switch it on: "Saved" appears within
   20 seconds, and everything is there after *Refresh*.
 - [ ] TP-42 The connection breaks after the server has saved, but before the answer arrives. The next try ends with "Saved".
@@ -135,7 +142,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
   1, save, and allow the tool again: it is there as before. (automatic)
 - [ ] TP-61 The same with *Highlighter* switched off in question 1 before. It stays off after the tool is allowed again.
   (automatic)
-- [ ] TP-62 Set the maximum drawing size to 32 KB. Drawings of 400 KB that are already stored are still shown. (automatic)
+- [ ] TP-62 Set the maximum drawing size to 32 KB. Drawings of 400 KB that are already stored are still shown, and a
+  regrade keeps them. A larger new drawing sent by hand is not stored. (automatic)
 - [ ] TP-63 Export the questions as Moodle XML and import them. Size, paper, tools and images are the same. (automatic)
 - [ ] TP-64 Back up the course with users and restore it twice. Drawings, marks, passes and their authors are the same; each
   copy has its own. (automatic)
