@@ -94,8 +94,10 @@ class qtype_sketch_edit_form extends question_edit_form {
         if ($checkboxes) {
             $mform->addGroup($checkboxes, 'tools', get_string('studenttools', 'qtype_sketch'), '<br>', true);
             $mform->addHelpButton('tools', 'studenttools', 'qtype_sketch');
+            // A default for one checkbox of a group wins over the values of the question, so it has to be the stored one.
+            $enabled = tools::normalise($this->question->options->enabledtools ?? tools::ALL);
             foreach ($allowed as $tool) {
-                $mform->setDefault("tools[{$tool}]", 1);
+                $mform->setDefault("tools[{$tool}]", in_array($tool, $enabled, true) ? 1 : 0);
             }
         }
 

@@ -148,7 +148,7 @@ final class annotations {
             'userid' => (int)$row->userid,
             'fullname' => $row->firstname !== null ? fullname($row) : get_string('deleteduser', 'qtype_sketch'),
             'color' => model::colour($row->color),
-            'drawing' => model::parse($row->drawing, model::ANNOTATION_KINDS)->to_json(),
+            'drawing' => model::parse($row->drawing, model::ANNOTATION_KINDS, tools::read_bytes())->to_json(),
             'notes' => (string)$row->notes,
             'timecreated' => (int)$row->timecreated,
             'timemodified' => (int)$row->timemodified,
@@ -185,6 +185,9 @@ final class annotations {
         }
         $now = time();
         if ($drawing !== null) {
+            if (strlen($drawing) > tools::max_bytes()) {
+                throw new \moodle_exception('toolarge', 'qtype_sketch');
+            }
             $drawing = model::parse($drawing, model::ANNOTATION_KINDS)->to_json();
         }
         if ($notes !== null) {
@@ -218,15 +221,17 @@ final class annotations {
         if ((int)$row->userid !== (int)$USER->id) {
             throw new \moodle_exception('errornotowner', 'qtype_sketch');
         }
-        if ($expectedmodified && (int)$row->timemodified !== $expectedmodified) {
-            throw new \moodle_exception('errorconflict', 'qtype_sketch');
-        }
         $changed = [];
         foreach (['drawing' => $drawing, 'notes' => $notes, 'color' => $colour] as $field => $value) {
             if ($value !== null && $value !== (string)$row->$field) {
                 $row->$field = $value;
                 $changed[] = $field;
             }
+        }
+        // A repeated request, whose first answer was lost on the way, names the whole pass and finds it stored already.
+        $repeated = !$changed && $drawing !== null && $notes !== null;
+        if (!$repeated && $expectedmodified && (int)$row->timemodified !== $expectedmodified) {
+            throw new \moodle_exception('errorconflict', 'qtype_sketch');
         }
         if (!$changed) {
             return $row;

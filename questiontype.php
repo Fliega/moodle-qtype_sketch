@@ -117,7 +117,10 @@ class qtype_sketch extends question_type {
 
         if (isset($formdata->tools) && is_array($formdata->tools)) {
             $checked = array_keys(array_filter($formdata->tools));
-            $hidden = array_diff(tools::normalise($options->enabledtools), tools::site_allowed());
+            // Editing makes a new version, which has no options yet: the earlier choice is that of the version before.
+            $before = empty($formdata->oldparent) ? false
+                : $DB->get_field('qtype_sketch_options', 'enabledtools', ['questionid' => $formdata->oldparent]);
+            $hidden = array_diff(tools::normalise($before === false ? $options->enabledtools : $before), tools::site_allowed());
             $options->enabledtools = implode(',', tools::normalise(array_merge($checked, $hidden)));
         } else if (isset($formdata->enabledtools)) {
             $options->enabledtools = implode(',', tools::normalise($formdata->enabledtools));

@@ -7,7 +7,7 @@ external consumer, so the plugin creates no service, user or token.
 | Function | Purpose |
 | --- | --- |
 | `qtype_sketch_get_annotations(questionattemptid)` | Lists the passes on an attempt |
-| `qtype_sketch_save_annotation(questionattemptid, annotationid = 0, drawing = null, notes = null, color = null, expectedmodified = 0)` | Creates a pass (`annotationid` 0) or updates the parts that are not null. With `expectedmodified`, a pass changed elsewhere in the meantime is refused with `errorconflict`. |
+| `qtype_sketch_save_annotation(questionattemptid, annotationid = 0, drawing = null, notes = null, color = null, expectedmodified = 0)` | Creates a pass (`annotationid` 0) or updates the parts that are not null. With `expectedmodified`, a pass changed elsewhere in the meantime is refused with `errorconflict`. A repeated request with the drawing and the notes that are already stored is accepted. |
 | `qtype_sketch_delete_annotation(annotationid)` | Deletes a pass. Allowed for the author, or with `qtype/sketch:deleteanyannotation`. |
 
 Example response of `qtype_sketch_save_annotation`:
@@ -20,4 +20,4 @@ Example response of `qtype_sketch_save_annotation`:
 ```
 
 Errors: `errornoattempt`, `errornotfinished` (the attempt is still being answered), `errornoannotation`,
-`errornotowner`, `errorconflict`, and the standard capability errors.
+`errornotowner`, `errorconflict`, `toolarge` (the drawing is over the limit of the site), and the standard capability errors.

@@ -32,11 +32,12 @@
 import Sketchpad from 'qtype_sketch/sketchpad';
 import {parse, serialise} from 'qtype_sketch/model';
 import {setup as setupView} from 'qtype_sketch/view';
+import * as drafts from 'qtype_sketch/drafts';
 import {getStrings} from 'core/str';
 import Pending from 'core/pending';
 
 /**
- * Short hash of a string, to tie a draft to the server version it started from.
+ * Short hash of a string.
  *
  * @param {string} text
  * @returns {string}
@@ -51,32 +52,15 @@ const hash = (text) => {
 };
 
 /**
- * Local storage that never throws (private mode, quota, disabled storage).
+ * Fingerprint of a drawing. A shape never changes once it was drawn, so the ids are enough.
+ *
+ * @param {Array} items
+ * @returns {string}
  */
-const store = {
-    get(key) {
-        try {
-            return JSON.parse(window.localStorage.getItem(key) || 'null');
-        } catch {
-            return null;
-        }
-    },
-    set(key, value) {
-        try {
-            window.localStorage.setItem(key, JSON.stringify(value));
-            return true;
-        } catch {
-            return false;
-        }
-    },
-    remove(key) {
-        try {
-            window.localStorage.removeItem(key);
-        } catch {
-            // Nothing to do.
-        }
-    },
-};
+const fingerprint = (items) => hash(items.map((item) => item.id).join(' '));
+
+/** @type {number} How many earlier states of a drawing a draft remembers. */
+const KNOWN = 1000;
 
 /**
  * Wires up a toolbar for a Sketchpad. Shared with the grading view.
@@ -204,27 +188,35 @@ export const init = async(selector) => {
         status.dataset.kind = kind;
     };
 
-    // Recover an unsent draft made on top of what the server still has.
-    const serverValue = input.value;
-    const base = hash(serverValue);
-    const draft = config.draftkey ? store.get(config.draftkey) : null;
-    let items = parse(serverValue);
-    if (draft && draft.base === base && draft.json !== serverValue && parse(draft.json).length) {
-        items = parse(draft.json);
+    // Recover an unsent draft. It is newer than the drawing on the server when it went through that state: the autosave
+    // of the quiz may have stored some of the strokes in between.
+    const draft = config.draftkey ? await drafts.read(config.draftkey) : null;
+    let items = parse(input.value);
+    let known = [fingerprint(items)];
+    const drafted = parse(draft?.json);
+    if (Array.isArray(draft?.known) && draft.known.includes(known[0]) && fingerprint(drafted) !== known[0] && drafted.length) {
+        items = drafted;
+        known = draft.known;
         input.value = draft.json;
         say(strDraftRestored, 'restored');
     } else if (draft) {
-        store.remove(config.draftkey);
+        drafts.remove(config.draftkey);
     }
 
     let draftTimer = null;
-    const saveDraft = (json) => {
+    let changed = false;
+    const writeDraft = (sent = false) => {
+        window.clearTimeout(draftTimer);
+        return changed && drafts.write(config.draftkey, {known, json: input.value, time: Date.now()}, sent);
+    };
+    const saveDraft = () => {
         if (!config.draftkey || !config.draftinterval) {
             return;
         }
+        changed = true;
         window.clearTimeout(draftTimer);
         draftTimer = window.setTimeout(() => {
-            if (store.set(config.draftkey, {base, json, time: Date.now()})) {
+            if (writeDraft()) {
                 say(strSavedLocally);
             }
         }, config.draftinterval * 1000);
@@ -243,20 +235,21 @@ export const init = async(selector) => {
         prefix: `${root.id}-s`,
         items,
         textLabel: strText,
-        onChange: (changed) => {
-            const json = serialise(changed);
-            if (new window.TextEncoder().encode(json).length > config.maxbytes) {
+        onChange: (current) => {
+            const json = serialise(current);
+            if (current.length > config.maxitems || new window.TextEncoder().encode(json).length > config.maxbytes) {
                 pad.reject();
                 say(strTooLarge, 'error');
                 return;
             }
             input.value = json;
+            known = [...known.slice(1 - KNOWN), fingerprint(current)];
             // The quiz autosave also polls hidden fields; the events make other listeners notice at once.
             input.dispatchEvent(new window.Event('input', {bubbles: true}));
             input.dispatchEvent(new window.Event('change', {bubbles: true}));
             undoButton.disabled = !pad.undoStack.length;
             redoButton.disabled = !pad.redoStack.length;
-            saveDraft(json);
+            saveDraft();
             view?.refresh();
         },
     });
@@ -267,10 +260,12 @@ export const init = async(selector) => {
     select(toolbar.querySelector('[data-tool]'));
     pad.enable();
 
+    let sent = false;
     input.form?.addEventListener('submit', () => {
-        if (config.draftkey) {
-            store.remove(config.draftkey);
-        }
+        sent = true;
+        writeDraft(true);
     });
+    // A reload or a closed tab does not wait for the timer.
+    window.addEventListener('pagehide', () => writeDraft(sent));
     pending.resolve();
 };

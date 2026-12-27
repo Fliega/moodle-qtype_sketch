@@ -82,7 +82,7 @@ class sketch_area implements \renderable, \templatable {
         $question = $qa->get_question();
         $readonly = (bool)$options->readonly;
         $current = $qa->get_last_qt_var('answer');
-        $student = model::parse($current);
+        $student = $question->get_model(['answer' => $current]);
         $prefix = 'qtype-sketch-' . preg_replace('/[^a-zA-Z0-9]/', '-', $qa->get_qt_field_name('answer'));
 
         // A first step that already has an answer means "each attempt builds on the last": show it as a ghost.
@@ -90,7 +90,7 @@ class sketch_area implements \renderable, \templatable {
         if ($question->ghostprevious && $qa->get_num_steps() > 0) {
             $first = $qa->get_step(0)->get_qt_var('answer');
             if ($first !== null) {
-                $ghost = model::parse($first);
+                $ghost = $question->get_model(['answer' => $first]);
             }
         }
 
@@ -107,7 +107,7 @@ class sketch_area implements \renderable, \templatable {
             }
         }
         $layers = array_map(static fn($p) => ['id' => $p['id'], 'color' => $p['color'],
-            'model' => model::parse($p['drawing'], model::ANNOTATION_KINDS)], $passes);
+            'model' => model::parse($p['drawing'], model::ANNOTATION_KINDS, tools::read_bytes())], $passes);
 
         $bgimage = $this->file_url($qa, $question, 'bgimage');
         $modelurl = ($isgrader || \qtype_sketch_question::may_see_model($options)) ? $this->file_url($qa, $question, 'modelanswer')
@@ -147,9 +147,10 @@ class sketch_area implements \renderable, \templatable {
             'ghost' => (!$readonly && $ghost && $ghost->has_content()) ? $ghost->to_json() : '',
             'config' => json_encode([
                 'maxbytes' => tools::max_bytes(),
+                'maxitems' => model::MAX_ITEMS,
                 'draftinterval' => (int)(get_config('qtype_sketch', 'draftinterval') === false ? 2
                     : get_config('qtype_sketch', 'draftinterval')),
-                'draftkey' => $readonly ? '' : 'qtype_sketch:' . $USER->id . ':' . $qa->get_usage_id() . ':' . $qa->get_slot(),
+                'draftkey' => 'qtype_sketch:' . $USER->id . ':' . $qa->get_usage_id() . ':' . $qa->get_slot(),
                 'grid' => svg_renderer::GRID,
                 'qaid' => $qaid,
                 'userid' => (int)$USER->id,
@@ -187,7 +188,7 @@ class sketch_area implements \renderable, \templatable {
      * @return array
      */
     private function pass_context(array $pass): array {
-        $pins = model::parse($pass['drawing'], model::ANNOTATION_KINDS)->counts()['pins'];
+        $pins = model::parse($pass['drawing'], model::ANNOTATION_KINDS, tools::read_bytes())->counts()['pins'];
         return $pass + [
             'time' => $pass['timestr'],
             'hasnotes' => trim($pass['notes']) !== '',

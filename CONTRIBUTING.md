@@ -33,6 +33,9 @@ vendor/bin/phpunit --testsuite qtype_sketch_testsuite
 php admin/tool/behat/cli/run.php --tags=@qtype_sketch
 ```
 
+The [test plan](docs/TEST_PLAN.md) describes the cases to try by hand and the script that creates realistic data. Add a
+case for every new feature and every fixed bug.
+
 ## License
 
 Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

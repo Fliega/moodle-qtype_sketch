@@ -66,6 +66,21 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
+     * A drawing stays visible when the limit for new drawings is lowered later.
+     */
+    public function test_lower_limit_keeps_drawings(): void {
+        $this->resetAfterTest();
+        $q = \test_question_maker::make_question('sketch', 'plain');
+        $drawn = ['answer' => json_encode(['v' => 1, 'items' => [
+            ['id' => 'a', 'k' => 'ink', 'd' => 'M1 1' . str_repeat('L10.5 20.5', 5000) . 'Z', 'c' => '#000000'],
+        ]])];
+        $this->assertTrue($q->is_complete_response($drawn));
+        set_config('maxresponsekb', 32, 'qtype_sketch');
+        $this->assertTrue($q->is_complete_response($drawn));
+        $this->assertSame(1, $q->get_model($drawn)->counts()['strokes']);
+    }
+
+    /**
      * The model answer is only for graders or when the right answer is shown.
      */
     public function test_model_visibility(): void {

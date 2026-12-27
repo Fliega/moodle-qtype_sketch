@@ -92,6 +92,18 @@ final class tools {
         return array_slice(array_values(array_unique($symbols)), 0, 24);
     }
 
+    /** @var int Drawings up to this size are read, also when the limit for new drawings has been lowered since. */
+    private const READ_BYTES = 4 * 1024 * 1024;
+
+    /**
+     * Size up to which a stored answer is read, in bytes.
+     *
+     * @return int
+     */
+    public static function read_bytes(): int {
+        return max(self::READ_BYTES, self::max_bytes());
+    }
+
     /**
      * Maximum stored size of one drawing in bytes.
      *

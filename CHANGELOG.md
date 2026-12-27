@@ -1,6 +1,27 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.0.5 (2026-12-26)
+
+Fixed for students:
+
+- Strokes drawn after the last autosave of the quiz were lost when the page was reloaded: the copy in the browser was thrown away as soon as the server had stored anything. The newer copy is now restored.
+- A drawing was lost when *Next* or *Finish attempt* was pressed without a connection or after the session had ended, because the copy was deleted before the server had the drawing. It now stays until the drawing has arrived, also after logging in again.
+- With a pen, nothing was drawn while the palm rested on the screen.
+- With automatic correction switched on, a very long stroke (about 100,000 movements and more) disappeared.
+- Drawings with more than 5,000 shapes were cut without a message. The last change is now refused, as at the size limit.
+- A text label whose last emoji was cut off by the length limit made the whole drawing unreadable for the server.
+
+Fixed for teachers:
+
+- The editing form of a question showed all tools as switched on, also those the teacher had switched off. Saving the question for any other reason then offered all tools to the students. Please check the tools of questions that were edited after they had been restricted: the plugin cannot tell this from an intended change.
+- Notes on a drawing were lost without a warning when the server did not answer or the session had ended. The pass now shows "Not saved", keeps the change, tries again and tells the reason.
+- Changes made while an earlier one was still being saved ended in the message "Changed elsewhere", although nobody else had changed the pass.
+- Notes written just before the page was closed were not saved.
+- A pass over the size limit was stored as an empty drawing. It is now refused, and the stored one stays.
+- When an administrator lowered the maximum drawing size, larger drawings that were already stored were no longer shown. The limit now only applies while drawing.
+- Editing a question also switched on the tools that the administrator hides at the moment. The earlier choice is kept.
+
 ## 1.0.4 (2026-12-25)
 
 - A question can be restored with the command line tools of Moodle. Restoring stopped with "Class qtype_sketch not found" before.

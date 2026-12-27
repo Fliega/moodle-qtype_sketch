@@ -227,11 +227,16 @@ export default class Sketchpad {
         } else if (e.pointerType === 'touch' && this.penSeen) {
             return;
         }
+        if (this.active && this.active.touch && e.pointerType === 'pen') {
+            // The palm was on the screen before the pen.
+            this.cancel();
+        }
         if (this.active) {
             return;
         }
         e.preventDefault();
         const pt = this.point(e);
+        const touch = e.pointerType === 'touch';
         switch (this.tool) {
             case 'text':
                 this.openText(pt);
@@ -247,13 +252,13 @@ export default class Sketchpad {
                     n: this.items.filter((i) => i.k === 'pin').reduce((max, i) => Math.max(max, i.n), 0) + 1, t: Date.now()}]);
                 return;
             case 'object_eraser':
-                this.active = {tool: 'object_eraser', id: e.pointerId, removed: new Set(), before: this.items};
+                this.active = {tool: 'object_eraser', touch, id: e.pointerId, removed: new Set(), before: this.items};
                 this.svg.setPointerCapture(e.pointerId);
                 this.eraseAt(e);
                 return;
         }
         this.svg.setPointerCapture(e.pointerId);
-        this.active = {tool: this.tool, id: e.pointerId, points: [pt], start: this.snapped(pt), end: this.snapped(pt)};
+        this.active = {tool: this.tool, touch, id: e.pointerId, points: [pt], start: this.snapped(pt), end: this.snapped(pt)};
         if (this.tool === 'rubber_eraser') {
             // Show the cut live: render once with the new eraser, then only update its mask path.
             this.active.item = {id: newId(), k: 'erase', d: linePath([pt]), sw: this.width * 6, t: Date.now()};
@@ -533,7 +538,8 @@ export default class Sketchpad {
                 return;
             }
             done = true;
-            const text = input.value.trim();
+            // Half of an emoji, cut off by the length limit, would make the whole drawing unreadable.
+            const text = input.value.replace(/\p{Surrogate}/gu, '').trim();
             input.remove();
             this.viewport.focus({preventScroll: true});
             if (keep && text) {

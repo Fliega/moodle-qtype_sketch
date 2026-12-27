@@ -24,6 +24,7 @@
  */
 
 use qtype_sketch\local\model;
+use qtype_sketch\local\tools;
 
 /**
  * A sketch question: the response is one validated vector drawing, marked manually.
@@ -76,7 +77,8 @@ class qtype_sketch_question extends question_with_responses {
      * @return model
      */
     public function get_model(array $response): model {
-        return model::parse(isset($response['answer']) ? (string)$response['answer'] : null);
+        $answer = isset($response['answer']) ? (string)$response['answer'] : null;
+        return model::parse($answer, model::STUDENT_KINDS, tools::read_bytes());
     }
 
     /**

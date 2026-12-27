@@ -26,7 +26,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Templates from 'core/templates';
 import Pending from 'core/pending';
@@ -35,23 +34,22 @@ import {getStrings} from 'core/str';
 import Sketchpad from 'qtype_sketch/sketchpad';
 import {parse, serialise, svgEl, renderInto} from 'qtype_sketch/model';
 import {setup as setupView} from 'qtype_sketch/view';
+import {request as call, KEEPALIVE} from 'qtype_sketch/request';
 import {bindToolbar, bindKeys} from 'qtype_sketch/editor';
 
 /** @type {string[]} Strings used by the grading view. */
 const STRINGS = ['saving', 'saved', 'errorconflict', 'conflicttitle', 'deletepass_confirm', 'deletepass', 'passdeleted',
-    'passcreated', 'replaypause', 'strokereplay', 'onion_value', 'pinsone', 'pinsmany'];
+    'passcreated', 'toolarge', 'notsaved', 'errorsession', 'errorserver', 'replaypause',
+    'strokereplay', 'onion_value', 'pinsone', 'pinsmany'];
 
 /** @type {number} Delay before saving after the last change, in ms. */
 const SAVE_DELAY = 1200;
 
-/**
- * Calls one web service.
- *
- * @param {string} methodname
- * @param {Object} args
- * @returns {Promise}
- */
-const call = (methodname, args) => Ajax.call([{methodname, args}])[0];
+/** @type {number} Delay before the next try when the server does not answer, in ms. */
+const RETRY_DELAY = 15000;
+
+/** @type {string[]} Error codes of an ended session. */
+const SESSION_ERRORS = ['servicerequireslogin', 'invalidsesskey', 'requireloginerror'];
 
 /**
  * The grading view of one attempt.
@@ -106,6 +104,40 @@ class Grading {
                 this.scheduleSave(id, {notes: true});
             }
         });
+        window.addEventListener('beforeunload', (e) => this.leave(e));
+    }
+
+    /**
+     * Sends what is waiting when the page is left, and asks first when that cannot be finished in the background.
+     *
+     * @param {BeforeUnloadEvent} e
+     */
+    leave(e) {
+        this.timers.forEach((entry, id) => {
+            const pass = this.passes.get(id);
+            const waiting = entry.what.drawing || entry.what.notes;
+            const size = new window.TextEncoder().encode(pass.drawing + pass.notes).length;
+            if (entry.failed || (entry.running && waiting) || size > KEEPALIVE / 2) {
+                e.preventDefault();
+            } else {
+                this.save(id);
+            }
+        });
+    }
+
+    /**
+     * Tells what went wrong, in place of the answer of the server.
+     *
+     * @param {Error|Object} error
+     */
+    report(error) {
+        if (SESSION_ERRORS.includes(error.errorcode)) {
+            Notification.alert(this.strings.notsaved, this.strings.errorsession);
+        } else if (error.errorcode) {
+            Notification.exception(error);
+        } else {
+            Notification.alert(this.strings.notsaved, this.strings.errorserver);
+        }
     }
 
     /**
@@ -205,7 +237,7 @@ class Grading {
             this.toggleEdit(pass.id);
             addToast(this.strings.passcreated);
         } catch (error) {
-            Notification.exception(error);
+            this.report(error);
         } finally {
             button.disabled = false;
             pending.resolve();
@@ -244,7 +276,14 @@ class Grading {
             grid: this.config.grid || 25, prefix: `${this.root.id}-a${id}`, items: parse(pass.drawing),
             passColour: pass.color,
             onChange: (items) => {
-                pass.drawing = serialise(items);
+                const drawing = serialise(items);
+                if (items.length > this.config.maxitems
+                        || new window.TextEncoder().encode(drawing).length > this.config.maxbytes) {
+                    this.pad.reject();
+                    addToast(this.strings.toolarge, {type: 'warning'});
+                    return;
+                }
+                pass.drawing = drawing;
                 this.view.refresh();
                 this.scheduleSave(id, {drawing: true});
             },
@@ -283,14 +322,14 @@ class Grading {
      * @param {Object} what {drawing: bool, notes: bool}
      */
     scheduleSave(id, what) {
-        const entry = this.timers.get(id) || {what: {}, timer: null, pending: null};
+        const entry = this.timers.get(id) || {what: {}, timer: null, pending: null, running: null, failed: false};
         Object.assign(entry.what, what);
         window.clearTimeout(entry.timer);
         entry.pending?.resolve();
         entry.pending = new Pending('qtype_sketch/annotations:save');
         entry.timer = window.setTimeout(() => this.save(id), SAVE_DELAY);
         this.timers.set(id, entry);
-        this.setSaveState(id, this.strings.saving);
+        this.setSaveState(id, entry.failed ? this.strings.notsaved : this.strings.saving);
     }
 
     /**
@@ -298,49 +337,93 @@ class Grading {
      *
      * @param {number|null} id
      */
-    flush(id) {
+    async flush(id) {
         if (id !== null && this.timers.has(id)) {
-            window.clearTimeout(this.timers.get(id).timer);
-            this.save(id);
+            await this.save(id);
         }
     }
 
     /**
-     * Sends the changed parts of a pass.
+     * Saves the changed parts of a pass, one request after the other: each one names the time of the last change.
      *
      * @param {number} id
+     * @returns {Promise}
      */
-    async save(id) {
+    save(id) {
         const entry = this.timers.get(id);
-        this.timers.delete(id);
+        window.clearTimeout(entry.timer);
+        entry.running = (entry.running ? entry.running.then(() => this.send(id, entry)) : this.send(id, entry)).finally(() => {
+            entry.running = null;
+            entry.pending?.resolve();
+        });
+        return entry.running;
+    }
+
+    /**
+     * Sends one request. What could not be saved stays in the entry.
+     *
+     * @param {number} id
+     * @param {Object} entry
+     */
+    async send(id, entry) {
+        const {drawing, notes} = entry.what;
         const pass = this.passes.get(id);
-        if (!entry || !pass) {
-            entry?.pending?.resolve();
+        if (!pass || entry.conflict || (!drawing && !notes)) {
             return;
         }
-        const args = {questionattemptid: this.qaid, annotationid: id, expectedmodified: pass.timemodified};
-        if (entry.what.drawing) {
-            args.drawing = pass.drawing;
-        }
-        if (entry.what.notes) {
-            args.notes = pass.notes;
-        }
+        const args = {questionattemptid: this.qaid, annotationid: id, expectedmodified: pass.timemodified,
+            ...(drawing && {drawing: pass.drawing}), ...(notes && {notes: pass.notes})};
+        const whole = {...args, drawing: pass.drawing, notes: pass.notes};
+        entry.what = {};
         try {
+            if (entry.unanswered) {
+                // The server may have stored the last request although no answer came. Sent once more with the whole pass,
+                // it either finds everything stored or stores it, and tells the time of the last change.
+                const {timemodified} = await call('qtype_sketch_save_annotation', entry.unanswered);
+                entry.unanswered = null;
+                pass.timemodified = timemodified;
+                args.expectedmodified = timemodified;
+                whole.expectedmodified = timemodified;
+            }
             const saved = await call('qtype_sketch_save_annotation', args);
             pass.timemodified = saved.timemodified;
             pass.timestr = saved.timestr;
+            entry.failed = false;
             const card = this.list.querySelector(`[data-pass-id="${id}"]`);
             card.querySelector('[data-region="passtime"]').textContent = saved.timestr;
-            this.setSaveState(id, this.strings.saved);
-        } catch (error) {
-            this.setSaveState(id, '');
-            if (error.errorcode === 'errorconflict') {
-                Notification.alert(this.strings.conflicttitle, this.strings.errorconflict);
-            } else {
-                Notification.exception(error);
+            if (!entry.what.drawing && !entry.what.notes) {
+                this.timers.delete(id);
+                this.setSaveState(id, this.strings.saved);
             }
-        } finally {
-            entry.pending?.resolve();
+        } catch (error) {
+            entry.what = {...(drawing && {drawing}), ...(notes && {notes}), ...entry.what};
+            entry.unanswered = error.errorcode ? null : (entry.unanswered ?? whole);
+            this.failed(id, entry, error);
+        }
+    }
+
+    /**
+     * Keeps a change that was not saved, tells the teacher once, and tries again when the server did not answer.
+     *
+     * @param {number} id
+     * @param {Object} entry
+     * @param {Error|Object} error
+     */
+    failed(id, entry, error) {
+        const first = !entry.failed;
+        entry.failed = true;
+        this.setSaveState(id, this.strings.notsaved);
+        if (error.errorcode === 'errorconflict') {
+            entry.conflict = true;
+            Notification.alert(this.strings.conflicttitle, this.strings.errorconflict);
+            return;
+        }
+        if (first) {
+            this.report(error);
+        }
+        if (!error.errorcode) {
+            window.clearTimeout(entry.timer);
+            entry.timer = window.setTimeout(() => this.save(id), RETRY_DELAY);
         }
     }
 
@@ -370,9 +453,11 @@ class Grading {
         }
         const pending = new Pending('qtype_sketch/annotations:delete');
         try {
+            window.clearTimeout(this.timers.get(id)?.timer);
+            await this.timers.get(id)?.running;
+            this.timers.get(id)?.pending?.resolve();
+            this.timers.delete(id);
             if (this.editing === id) {
-                window.clearTimeout(this.timers.get(id)?.timer);
-                this.timers.delete(id);
                 this.toggleEdit(id);
             }
             await call('qtype_sketch_delete_annotation', {annotationid: id});
@@ -382,7 +467,7 @@ class Grading {
             this.root.querySelector('[data-region="nopasses"]').hidden = this.passes.size > 0;
             addToast(this.strings.passdeleted);
         } catch (error) {
-            Notification.exception(error);
+            this.report(error);
         } finally {
             pending.resolve();
         }
@@ -394,16 +479,23 @@ class Grading {
     async refresh() {
         const pending = new Pending('qtype_sketch/annotations:refresh');
         try {
-            this.flush(this.editing);
+            await Promise.all([...this.timers.keys()].map((id) => this.flush(id)));
+            // A pass that was changed in another window is loaded again, as the message has announced.
+            [...this.timers].filter(([, entry]) => entry.conflict).forEach(([id]) => {
+                this.timers.delete(id);
+                if (this.editing === id) {
+                    this.toggleEdit(id);
+                }
+            });
             const result = await call('qtype_sketch_get_annotations', {questionattemptid: this.qaid});
             const ids = new Set(result.passes.map((p) => p.id));
-            [...this.passes.keys()].filter((id) => !ids.has(id) && id !== this.editing).forEach((id) => {
+            [...this.passes.keys()].filter((id) => !this.timers.has(id) && !ids.has(id) && id !== this.editing).forEach((id) => {
                 this.group(this.passes.get(id)).remove();
                 this.list.querySelector(`[data-pass-id="${id}"]`)?.remove();
                 this.passes.delete(id);
             });
             for (const pass of result.passes) {
-                if (pass.id === this.editing) {
+                if (pass.id === this.editing || this.timers.has(pass.id)) {
                     continue;
                 }
                 this.passes.set(pass.id, pass);
@@ -412,7 +504,7 @@ class Grading {
                 await this.renderCard(pass);
             }
         } catch (error) {
-            Notification.exception(error);
+            this.report(error);
         } finally {
             pending.resolve();
         }

@@ -70,11 +70,28 @@ The images show the plugin with sample data in a simplified page frame.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.4 (stable) |
+| Release | 1.0.5 (stable) |
 | Dependencies | None |
 
 The browser has to support Pointer Events, as all current browsers do. Pen pressure needs a stylus and a browser that
 reports it.
+
+## Quality
+
+| What | How much, version 1.0.5 |
+| --- | --- |
+| Unit tests | 29 tests with 196 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
+| Browser tests | 5 scenarios with 70 steps in Chrome on Moodle 5.3 |
+| Drawing | Mouse, touch and pen events in Chrome, a stroke with 200,000 movements, 1,000 lines, and a drawing at the size limit with 1,104 shapes |
+| Outages | Slow, refusing and hanging server, lost answer, reload, page change without network and an ended session, for drawings of students and notes of teachers |
+| Trial with realistic data | 300 students, 4 questions, two quizzes with 300 attempts each: marking by hand, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |
+| Update | Pages of all attempts compared with those of version 1.0.4 on the same data: drawings, marks and notes the same |
+| Security | Pages, reports and web services called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
+
+Not tested: real phones, tablets and pens, Safari, Firefox and screen readers in this version, and more than 300 students
+at the same moment. The figures do not replace a trial on your own site. The [test
+plan](https://github.com/Fliega/moodle-qtype_sketch/blob/main/docs/TEST_PLAN.md) describes all cases, the test data and
+the measured times.
 
 ## Installation
 
@@ -132,7 +149,9 @@ Parameters, responses and errors are described in [Web services](docs/web-servic
 - Drawings of students are question responses and are handled by the question engine and the quiz.
 - The plugin stores annotation passes: the teacher who wrote them, their drawing and notes, on the attempt of a student.
   The Privacy API exports and deletes them for both the teacher and the student.
-- A copy of an unfinished drawing is kept in the browser of the student unless *Local draft saving* is off.
+- A copy of an unfinished drawing is kept in the browser of the student unless *Local draft saving* is off. It is deleted
+  when the drawing is seen on the server, when the finished attempt is opened, when another person opens a question of
+  this type in the same browser, or when the student opens one more than a day later.
 
 ## Backup and restore
 
