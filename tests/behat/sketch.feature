@@ -70,6 +70,7 @@ Feature: Sketch and diagram questions
     Then I should see "Not yet graded"
     And I follow "Make comment or override mark"
     And I switch to "commentquestion" window
+    And I wait until "//button[@data-action='newpass' and not(@disabled)]" "xpath_element" exists
     And I press "New annotation pass"
     Then I should see "Lena Weber" in the ".qtype-sketch-panel" "css_element"
     And "Pen" "button" should exist in the ".qtype-sketch-toolbar--grading" "css_element"

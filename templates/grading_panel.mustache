@@ -33,13 +33,13 @@
     <div class="qtype-sketch-panel-head">
         <h3 class="h6 m-0" id="{{uniqid}}-panelheading">{{#str}}annotationsheading, qtype_sketch{{/str}}</h3>
         {{#grader}}
-        <button type="button" class="btn btn-link btn-sm p-1" data-action="refresh" title="{{#str}}refresh, qtype_sketch{{/str}}">
+        <button type="button" class="btn btn-link btn-sm p-1" data-action="refresh" disabled title="{{#str}}refresh, qtype_sketch{{/str}}">
             {{{iconrefresh}}}<span class="visually-hidden">{{#str}}refresh, qtype_sketch{{/str}}</span>
         </button>
         {{/grader}}
     </div>
     {{#grader}}
-    <button type="button" class="btn btn-primary w-100 mb-3" data-action="newpass">
+    <button type="button" class="btn btn-primary w-100 mb-3" data-action="newpass" disabled>
         {{{iconplus}}} {{#str}}newpass, qtype_sketch{{/str}}
     </button>
     {{/grader}}

@@ -105,6 +105,9 @@ class Grading {
             }
         });
         window.addEventListener('beforeunload', (e) => this.leave(e));
+        this.root.querySelectorAll('[data-action="newpass"], [data-action="refresh"]').forEach((button) => {
+            button.disabled = false;
+        });
     }
 
     /**
