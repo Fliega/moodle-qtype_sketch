@@ -80,7 +80,7 @@ reports it.
 
 | What | How much, version 1.0.5 |
 | --- | --- |
-| Unit tests | 34 tests with 221 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
+| Unit tests | 36 tests with 230 checks on Moodle 5.3 (PostgreSQL and MariaDB) |
 | Browser tests | 5 scenarios with 70 steps in Chrome on Moodle 5.3 |
 | Drawing | Mouse, touch and pen events in Chrome, a stroke with 200,000 movements, 1,000 lines, and a drawing at the size limit with 1,104 shapes |
 | Outages | Slow, refusing and hanging server, lost answer, reload, page change without network and an ended session, for drawings of students and notes of teachers; one attempt on two devices, also with wrong clocks |
@@ -149,6 +149,7 @@ Parameters, responses and errors are described in [Web services](docs/web-servic
 - Drawings of students are question responses and are handled by the question engine and the quiz.
 - The plugin stores annotation passes: the teacher who wrote them, their drawing and notes, on the attempt of a student.
   The Privacy API exports and deletes them for both the teacher and the student.
+- The settings an author chose last for new questions are kept as user preferences and are part of data exports.
 - A copy of an unfinished drawing is kept in the browser of the student unless *Local draft saving* is off. It is deleted
   on the next page of the site after the drawing has arrived on the server, when another person opens a question of
   this type in the same browser, or when the student opens one more than a day later.

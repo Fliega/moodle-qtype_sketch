@@ -155,6 +155,9 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-66 Export and delete the data of a student and of the tutor. The drawings and the passes are in the export and gone
   after the deletion. (automatic)
 - [ ] TP-67 Regrade the first quiz. No mark changes.
+- [ ] TP-68 As `...teacher`, make a new sketch question with 1200 by 800 pixels and dotted paper, and export the data of this
+  person under *Data requests*. The user preferences list the default mark, 1200, 800, "Dotted" and the choice for the
+  previous attempt. The export of a student has none of them. (automatic)
 
 ## Real test
 

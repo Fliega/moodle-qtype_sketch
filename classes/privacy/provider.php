@@ -25,13 +25,15 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use qtype_sketch\local\tools;
 
 /**
  * Privacy provider for qtype_sketch.
  *
  * Student drawings are question responses, stored and handled by the question engine. This plugin stores teacher
  * annotation passes: they belong to the teacher who wrote them and describe the student whose attempt they are
- * on, so both are covered. Passes live in the context of the question usage, normally the quiz.
+ * on, so both are covered. Passes live in the context of the question usage, normally the quiz. The settings an author
+ * used last are kept as user preferences and prefill the form of the next new question.
  *
  * @package    qtype_sketch
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -41,7 +43,11 @@ use core_privacy\local\request\writer;
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\request\plugin\provider,
+    \core_privacy\local\request\user_preference_provider {
+    /** @var string[] Settings of new questions that are remembered for the author. */
+    private const PREFERENCES = ['defaultmark', 'canvaswidth', 'canvasheight', 'bgtemplate', 'ghostprevious'];
+
     /** @var string Join from annotations to the usage context and the student. */
     private const FROM = "FROM {qtype_sketch_annotations} a
                           JOIN {question_attempts} qa ON qa.id = a.questionattemptid
@@ -64,8 +70,33 @@ class provider implements
             'timecreated' => 'privacy:metadata:annotations:timecreated',
             'timemodified' => 'privacy:metadata:annotations:timemodified',
         ], 'privacy:metadata:annotations');
+        foreach (self::PREFERENCES as $name) {
+            $collection->add_user_preference('qtype_sketch_' . $name, 'privacy:preference:' . $name);
+        }
         $collection->add_subsystem_link('core_question', [], 'privacy:metadata:core_question');
         return $collection;
+    }
+
+    /**
+     * Exports the settings the user chose last for new questions.
+     *
+     * @param int $userid
+     */
+    public static function export_user_preferences(int $userid) {
+        foreach (self::PREFERENCES as $name) {
+            $value = get_user_preferences('qtype_sketch_' . $name, null, $userid);
+            if ($value === null) {
+                continue;
+            }
+            $value = match (true) {
+                $name === 'ghostprevious' => transform::yesno((int)$value),
+                $name === 'bgtemplate' && in_array($value, tools::TEMPLATES, true) =>
+                    get_string('template_' . $value, 'qtype_sketch'),
+                default => $value,
+            };
+            $description = get_string('privacy:preference:' . $name, 'qtype_sketch');
+            writer::export_user_preference('qtype_sketch', $name, $value, $description);
+        }
     }
 
     /**

@@ -24,6 +24,7 @@ Fixed for teachers:
 - A pass over the size limit was stored as an empty drawing. It is now refused, and the stored one stays.
 - When an administrator lowered the maximum drawing size, larger drawings that were already stored were no longer shown. The limit now only applies to new drawings, and the server checks it too.
 - Editing a question also switched on the tools that the administrator hides at the moment. The earlier choice is kept.
+- Privacy: the settings an author chose last for new questions (default mark, size, paper, previous attempt) are named in the privacy registry and included in data exports. They were missing in both.
 
 ## 1.0.4 (2026-12-25)
 
