@@ -145,6 +145,53 @@ final class annotations_test extends \advanced_testcase {
             'notes' => 'Zweite Fassung', 'expectedmodified' => $pass['timemodified']]);
         $this->assertTrue($stale['error']);
         $this->assertSame('errorconflict', $stale['exception']->errorcode);
+
+        // A note that happens to be the same does not hide that something else was changed.
+        $same = $this->call('qtype_sketch_save_annotation', ['questionattemptid' => $qaid, 'annotationid' => $pass['id'],
+            'notes' => 'Erste Fassung', 'expectedmodified' => $pass['timemodified']]);
+        $this->assertSame('errorconflict', $same['exception']->errorcode);
+    }
+
+    /**
+     * When the answer of the server is lost, the browser sends the whole pass again: no conflict with itself.
+     */
+    public function test_repeated_request(): void {
+        $this->resetAfterTest();
+        $this->setup_quiz();
+        $qaid = $this->make_attempt();
+        $this->setUser($this->teacher);
+        $pass = $this->call('qtype_sketch_save_annotation', ['questionattemptid' => $qaid])['data'];
+        $request = ['questionattemptid' => $qaid, 'annotationid' => $pass['id'], 'drawing' => self::PASS, 'notes' => 'n<30',
+            'expectedmodified' => $pass['timemodified']];
+        $first = $this->call('qtype_sketch_save_annotation', $request);
+        $this->assertFalse($first['error'], json_encode($first));
+        $again = $this->call('qtype_sketch_save_annotation', $request);
+        $this->assertFalse($again['error'], json_encode($again));
+        $this->assertSame($first['data']['timemodified'], $again['data']['timemodified']);
+        $request['notes'] = 'n<40';
+        $this->assertSame('errorconflict', $this->call('qtype_sketch_save_annotation', $request)['exception']->errorcode);
+    }
+
+    /**
+     * A drawing over the size limit is refused, and the stored one stays as it is.
+     */
+    public function test_too_large(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_quiz();
+        $qaid = $this->make_attempt();
+        $this->setUser($this->teacher);
+        $pass = $this->call('qtype_sketch_save_annotation', ['questionattemptid' => $qaid, 'drawing' => self::PASS])['data'];
+        set_config('maxresponsekb', 32, 'qtype_sketch');
+        $huge = json_encode(['v' => 1, 'items' => [['id' => 'a', 'k' => 'ink', 'd' => 'M1 1' . str_repeat('L2 2', 9000) . 'Z']]]);
+        $result = $this->call('qtype_sketch_save_annotation', ['questionattemptid' => $qaid, 'annotationid' => $pass['id'],
+            'drawing' => $huge]);
+        $this->assertTrue($result['error']);
+        $this->assertSame('toolarge', $result['exception']->errorcode);
+        $this->assertSame(
+            ['p1', 'p2'],
+            array_column(json_decode($DB->get_field('qtype_sketch_annotations', 'drawing', ['id' => $pass['id']]))->items, 'id')
+        );
     }
 
     /**

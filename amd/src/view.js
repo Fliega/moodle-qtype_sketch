@@ -32,6 +32,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import * as drafts from 'qtype_sketch/drafts';
+
 /** @type {number[]} Zoom steps of the buttons. */
 const STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
 
@@ -412,4 +414,9 @@ export const init = (selector) => {
     }
     root.dataset.initialised = '1';
     setup(root, root.querySelector('[data-region="viewport"] svg'), Number(root.dataset.width), Number(root.dataset.height));
+    // The question can no longer be answered, so a copy of the drawing in the browser has no use.
+    const {draftkey} = JSON.parse(root.dataset.config || '{}');
+    if (draftkey) {
+        drafts.remove(draftkey);
+    }
 };

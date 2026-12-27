@@ -18,8 +18,11 @@ declare(strict_types=1);
 
 namespace qtype_sketch\privacy;
 
+use core_privacy\local\metadata\collection;
+use core_privacy\local\metadata\types\user_preference;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
@@ -44,6 +47,15 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/attempt_trait.php');
  */
 final class provider_test extends provider_testcase {
     use \qtype_sketch\attempt_trait;
+
+    /** @var string[] Settings as the question form stores them. */
+    private const STORED = [
+        'defaultmark' => '2',
+        'canvaswidth' => '1200',
+        'canvasheight' => '800',
+        'bgtemplate' => 'dotgrid',
+        'ghostprevious' => '0',
+    ];
 
     /**
      * Creates one pass by the teacher on the student's attempt.
@@ -96,5 +108,55 @@ final class provider_test extends provider_testcase {
         annotations::save(annotations::attempt($qaid), 0, null, 'Noch einmal', null);
         provider::delete_data_for_all_users_in_context($this->quizcontext);
         $this->assertSame(0, $DB->count_records('qtype_sketch_annotations'));
+    }
+
+    /**
+     * Every setting the question form remembers is declared and described.
+     */
+    public function test_remembered_settings_are_declared(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/questionlib.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        \question_bank::get_qtype('sketch')->save_defaults_for_new_questions((object)self::STORED);
+
+        $items = array_filter(
+            provider::get_metadata(new collection('qtype_sketch'))->get_collection(),
+            static fn($item): bool => $item instanceof user_preference
+        );
+        $saved = array_filter(
+            array_keys(get_user_preferences()),
+            static fn($name): bool => str_starts_with((string)$name, 'qtype_sketch_')
+        );
+        $this->assertCount(count(self::STORED), $saved);
+        $this->assertEqualsCanonicalizing($saved, array_map(static fn($item) => $item->get_name(), $items));
+        foreach ($items as $item) {
+            $this->assertTrue(get_string_manager()->string_exists($item->get_summary(), 'qtype_sketch'));
+        }
+    }
+
+    /**
+     * The remembered settings of one person are exported in words, and those of nobody else.
+     */
+    public function test_export_of_remembered_settings(): void {
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        foreach (self::STORED as $name => $value) {
+            set_user_preference('qtype_sketch_' . $name, $value, $user);
+        }
+
+        provider::export_user_preferences((int)$other->id);
+        $this->assertFalse(writer::with_context(\context_system::instance())->has_any_data());
+
+        provider::export_user_preferences((int)$user->id);
+        $exported = (array)writer::with_context(\context_system::instance())->get_user_preferences('qtype_sketch');
+        $this->assertEquals([
+            'defaultmark' => '2',
+            'canvaswidth' => '1200',
+            'canvasheight' => '800',
+            'bgtemplate' => get_string('template_dotgrid', 'qtype_sketch'),
+            'ghostprevious' => transform::yesno(0),
+        ], array_map(static fn($preference) => $preference->value, $exported));
     }
 }

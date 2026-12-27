@@ -115,7 +115,8 @@ class restore_qtype_sketch_plugin extends restore_qtype_plugin {
                 'userid' => $userid,
                 'drawing' => \qtype_sketch\local\model::parse(
                     (string)($data->drawing ?? ''),
-                    \qtype_sketch\local\model::ANNOTATION_KINDS
+                    \qtype_sketch\local\model::ANNOTATION_KINDS,
+                    \qtype_sketch\local\tools::read_bytes()
                 )->to_json(),
                 'notes' => (string)($data->notes ?? ''),
                 'color' => \qtype_sketch\local\model::colour($data->color ?? null),

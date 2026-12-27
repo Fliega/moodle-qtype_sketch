@@ -24,6 +24,7 @@
  */
 
 use qtype_sketch\local\model;
+use qtype_sketch\local\tools;
 
 /**
  * A sketch question: the response is one validated vector drawing, marked manually.
@@ -76,7 +77,8 @@ class qtype_sketch_question extends question_with_responses {
      * @return model
      */
     public function get_model(array $response): model {
-        return model::parse(isset($response['answer']) ? (string)$response['answer'] : null);
+        $answer = isset($response['answer']) ? (string)$response['answer'] : null;
+        return model::parse($answer, model::STUDENT_KINDS, tools::read_bytes());
     }
 
     /**
@@ -153,9 +155,29 @@ class qtype_sketch_question extends question_with_responses {
      * @return bool
      */
     public function is_same_response(array $prevresponse, array $newresponse) {
+        if ($this->is_too_large($prevresponse, $newresponse)) {
+            // The stored drawing stays.
+            return true;
+        }
         // The page may print a stored drawing differently, for example without a broken shape. That is not a new answer.
         return question_utils::arrays_same_at_key_missing_is_blank($prevresponse, $newresponse, 'answer')
             || $this->get_model($prevresponse)->to_json() === $this->get_model($newresponse)->to_json();
+    }
+
+    /**
+     * Whether a drawing that was sent just now is over the limit of the administrator.
+     *
+     * The page refuses it before, so this only concerns requests that were made by hand. Stored drawings pass, also when
+     * they are graded again after the limit was lowered. A drawing that was larger before may be changed.
+     *
+     * @param array $prevresponse
+     * @param array $newresponse
+     * @return bool
+     */
+    private function is_too_large(array $prevresponse, array $newresponse): bool {
+        $answer = (string)($newresponse['answer'] ?? '');
+        return strlen($answer) > max(tools::max_bytes(), strlen((string)($prevresponse['answer'] ?? '')))
+            && in_array($answer, (array)data_submitted(), true);
     }
 
     /**

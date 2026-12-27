@@ -27,55 +27,45 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/* eslint-disable no-bitwise */
-
 import Sketchpad from 'qtype_sketch/sketchpad';
 import {parse, serialise} from 'qtype_sketch/model';
 import {setup as setupView} from 'qtype_sketch/view';
+import * as drafts from 'qtype_sketch/drafts';
 import {getStrings} from 'core/str';
 import Pending from 'core/pending';
 
 /**
- * Short hash of a string, to tie a draft to the server version it started from.
+ * Fingerprint of a drawing. A shape never changes once it was drawn, so the ids are enough.
  *
- * @param {string} text
+ * @param {Array} items
  * @returns {string}
  */
-const hash = (text) => {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++) {
-        h ^= text.charCodeAt(i);
-        h = Math.imul(h, 0x01000193);
-    }
-    return (h >>> 0).toString(36);
-};
+const fingerprint = (items) => drafts.hash(items.map((item) => item.id).join(' '));
+
+/** @type {number} How many earlier states of a drawing a draft remembers. */
+const KNOWN = 1000;
 
 /**
- * Local storage that never throws (private mode, quota, disabled storage).
+ * An answer of the server has to be this much newer than the copy in the browser to replace it, in ms. A slow server may
+ * date an answer later than the strokes that were drawn while it was on its way.
+ *
+ * @type {number}
  */
-const store = {
-    get(key) {
-        try {
-            return JSON.parse(window.localStorage.getItem(key) || 'null');
-        } catch {
-            return null;
-        }
-    },
-    set(key, value) {
-        try {
-            window.localStorage.setItem(key, JSON.stringify(value));
-            return true;
-        } catch {
-            return false;
-        }
-    },
-    remove(key) {
-        try {
-            window.localStorage.removeItem(key);
-        } catch {
-            // Nothing to do.
-        }
-    },
+const MARGIN = 30000;
+
+/**
+ * Difference between the clocks of the server and of this device, in ms.
+ *
+ * @param {number} now Time of the server when it made the page, in seconds.
+ * @returns {number|null} Null when the page comes from the cache of the browser and tells an old time.
+ */
+const clockDifference = (now) => {
+    const entry = window.performance.getEntriesByType('navigation')[0];
+    if (!now || !entry || entry.transferSize === 0 || (entry.transferSize === undefined && entry.type === 'back_forward')) {
+        return null;
+    }
+    // Counted from the request: rather too late than too early, a copy must not look older than it is.
+    return now * 1000 - (window.performance.timeOrigin + entry.requestStart);
 };
 
 /**
@@ -204,27 +194,41 @@ export const init = async(selector) => {
         status.dataset.kind = kind;
     };
 
-    // Recover an unsent draft made on top of what the server still has.
-    const serverValue = input.value;
-    const base = hash(serverValue);
-    const draft = config.draftkey ? store.get(config.draftkey) : null;
-    let items = parse(serverValue);
-    if (draft && draft.base === base && draft.json !== serverValue && parse(draft.json).length) {
-        items = parse(draft.json);
+    // Recover an unsent draft. It is newer than the drawing on the server when it went through that state: the autosave
+    // of the quiz may have stored some of the strokes in between. An answer that was stored long after the last stroke here
+    // comes from another device, where strokes may have been deleted.
+    const draft = config.draftkey ? await drafts.read(config.draftkey) : null;
+    let items = parse(input.value);
+    let known = [fingerprint(items)];
+    const drafted = parse(draft?.json);
+    const outdated = draft?.changed && config.answertime * 1000 > draft.changed + MARGIN;
+    const isnewer = !outdated && Array.isArray(draft?.known) && draft.known.includes(known[0]) && fingerprint(drafted) !== known[0];
+    if (isnewer && drafted.length) {
+        items = drafted;
+        known = draft.known;
         input.value = draft.json;
         say(strDraftRestored, 'restored');
     } else if (draft) {
-        store.remove(config.draftkey);
+        drafts.remove(config.draftkey);
     }
 
+    const difference = clockDifference(config.now);
     let draftTimer = null;
-    const saveDraft = (json) => {
+    let changed = false;
+    let lastChange = null;
+    const writeDraft = (sent = false) => {
+        window.clearTimeout(draftTimer);
+        return changed && drafts.write(config.draftkey, {known, json: input.value, time: Date.now(), changed: lastChange}, sent);
+    };
+    const saveDraft = () => {
         if (!config.draftkey || !config.draftinterval) {
             return;
         }
+        changed = true;
+        lastChange = difference === null ? null : Date.now() + difference;
         window.clearTimeout(draftTimer);
         draftTimer = window.setTimeout(() => {
-            if (store.set(config.draftkey, {base, json, time: Date.now()})) {
+            if (writeDraft()) {
                 say(strSavedLocally);
             }
         }, config.draftinterval * 1000);
@@ -243,20 +247,21 @@ export const init = async(selector) => {
         prefix: `${root.id}-s`,
         items,
         textLabel: strText,
-        onChange: (changed) => {
-            const json = serialise(changed);
-            if (new window.TextEncoder().encode(json).length > config.maxbytes) {
+        onChange: (current) => {
+            const json = serialise(current);
+            if (current.length > config.maxitems || new window.TextEncoder().encode(json).length > config.maxbytes) {
                 pad.reject();
                 say(strTooLarge, 'error');
                 return;
             }
             input.value = json;
+            known = [...known.slice(1 - KNOWN), fingerprint(current)];
             // The quiz autosave also polls hidden fields; the events make other listeners notice at once.
             input.dispatchEvent(new window.Event('input', {bubbles: true}));
             input.dispatchEvent(new window.Event('change', {bubbles: true}));
             undoButton.disabled = !pad.undoStack.length;
             redoButton.disabled = !pad.redoStack.length;
-            saveDraft(json);
+            saveDraft();
             view?.refresh();
         },
     });
@@ -267,10 +272,12 @@ export const init = async(selector) => {
     select(toolbar.querySelector('[data-tool]'));
     pad.enable();
 
+    let sent = false;
     input.form?.addEventListener('submit', () => {
-        if (config.draftkey) {
-            store.remove(config.draftkey);
-        }
+        sent = true;
+        writeDraft(true);
     });
+    // A reload or a closed tab does not wait for the timer.
+    window.addEventListener('pagehide', () => writeDraft(sent));
     pending.resolve();
 };

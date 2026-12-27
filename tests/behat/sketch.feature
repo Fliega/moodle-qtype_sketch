@@ -41,6 +41,20 @@ Feature: Sketch and diagram questions
     And the field "tools[pen]" matches value "1"
     And "tools[highlighter]" "field" should not exist
 
+  @javascript
+  Scenario: Tools that a question does not offer stay switched off when it is edited again
+    Given I am on the "sketch-001" "core_question > edit" page logged in as teacher
+    And I expand all fieldsets
+    And I set the field "Question name" to "sketch-002"
+    And I set the field "tools[highlighter]" to "0"
+    And I set the field "tools[stamps]" to "0"
+    And I press "id_submitbutton"
+    When I am on the "sketch-002" "core_question > edit" page
+    And I expand all fieldsets
+    Then the field "tools[highlighter]" matches value "0"
+    And the field "tools[stamps]" matches value "0"
+    And the field "tools[pen]" matches value "1"
+
   @javascript @_switch_window
   Scenario: A teacher annotates a submitted drawing
     Given the following "activities" exist:
@@ -62,3 +76,20 @@ Feature: Sketch and diagram questions
     And I set the field "Notes" to "#1: Masseverbindung fehlt."
     And I wait "2" seconds
     And I should see "Saved" in the ".qtype-sketch-panel" "css_element"
+
+  @javascript
+  Scenario: A drawing that was not sent yet comes back after a reload
+    Given the following "activities" exist:
+      | activity | name   | course | idnumber |
+      | quiz     | Quiz 1 | ET1    | quiz1    |
+    And quiz "Quiz 1" contains the following questions:
+      | question   | page |
+      | sketch-001 | 1    |
+    And I am on the "Quiz 1" "mod_quiz > View" page logged in as student
+    And I press "Attempt quiz"
+    And I click on ".qtype-sketch [data-region='viewport']" "css_element"
+    And I wait until the page is ready
+    And I should not see "Unsaved drawing restored from this browser."
+    When I reload the page
+    Then I should see "Unsaved drawing restored from this browser."
+    And "Undo" "button" should exist in the ".qtype-sketch-toolbar" "css_element"

@@ -160,11 +160,10 @@ export const outline = (points, width) => {
  * @returns {{x:number,y:number,w:number,h:number}}
  */
 const bounds = (points) => {
-    const xs = points.map((p) => p.x);
-    const ys = points.map((p) => p.y);
-    const x = Math.min(...xs);
-    const y = Math.min(...ys);
-    return {x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y};
+    // A long stroke has more points than a function may have arguments.
+    const [x, y, right, bottom] = points.reduce(([l, t, r, b], p) => [Math.min(l, p.x), Math.min(t, p.y), Math.max(r, p.x),
+        Math.max(b, p.y)], [Infinity, Infinity, -Infinity, -Infinity]);
+    return {x, y, w: right - x, h: bottom - y};
 };
 
 /**
@@ -189,7 +188,7 @@ export const recognise = (points) => {
 
     // Line: nearly as long as its chord and close to it everywhere.
     if (chord > 0 && length / chord < 1.08) {
-        const deviation = Math.max(...points.map((p) => segmentDistance(p, start, end)));
+        const deviation = points.reduce((max, p) => Math.max(max, segmentDistance(p, start, end)), 0);
         if (deviation < Math.max(4, chord * 0.04)) {
             return {k: 'line', x1: start.x, y1: start.y, x2: end.x, y2: end.y};
         }

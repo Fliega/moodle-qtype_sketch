@@ -90,6 +90,26 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
+     * The choice also survives in a new version of the question, which the editing form makes.
+     */
+    public function test_hidden_tools_in_a_new_version(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $question = $this->create();
+        $DB->set_field('qtype_sketch_options', 'enabledtools', 'pen,text', ['questionid' => $question->id]);
+        set_config('sitetools', 'pen,text', 'qtype_sketch');
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $tools = ['pen' => 1, 'text' => 1] + array_fill_keys(\qtype_sketch\local\tools::ALL, 0);
+        $version = $generator->update_question($question, null, ['tools' => $tools]);
+        $this->assertNotEquals($question->id, $version->id);
+        $this->assertSame(
+            'pen,text',
+            $DB->get_field('qtype_sketch_options', 'enabledtools', ['questionid' => $version->id])
+        );
+    }
+
+    /**
      * Moodle XML round trip.
      */
     public function test_xml_round_trip(): void {
