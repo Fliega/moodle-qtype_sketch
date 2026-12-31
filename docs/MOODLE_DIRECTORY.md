@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -10,57 +10,60 @@ Drawing question type for Moodle 5.0 to 5.3 quizzes: students answer with a circ
 
 ## Description
 
-Ask a physics class for a free-body diagram in an online quiz and most students end up photographing a sheet of paper. The photo is crooked, the file is large, and the teacher has to open an attachment for every attempt.
+Draw all forces that act on a box on a slope.
 
-With this question type the sheet is part of the quiz page. Students draw their answer, the quiz saves it with its normal autosave, and the teacher finds it on the manual grading page.
+On paper this takes a student two minutes. In an online quiz it takes a phone, a photo, an upload and some luck with the light, and you open 80 attachments one after another.
 
-### The drawing area
+Sketch and diagram is a question type that puts the sheet of paper into the quiz page. Students draw there with a pen, a finger or the mouse. You see the drawing on the normal grading page of the quiz and write on top of it. A person marks every drawing; nothing is graded automatically.
 
-- Pen, highlighter, line, arrow, rectangle, ellipse, text labels and a palette of symbols such as ohm, theta and pi
-- A rubber for parts of a stroke and a second eraser for whole objects
-- Rough boxes, circles and lines can be tidied into clean shapes, and objects can snap to a grid
-- Blank, squared, dotted or lined paper, with a background image if the teacher uploads one, for example a blank map or an anatomical outline
-- Zoom from 25% to 300%, full screen, and pinch zoom on touch devices
+**The box on the slope, marked**
 
-A stylus draws thicker or thinner lines with pressure if the device and browser report it. A copy of unfinished work is kept in the student's browser, so a reload or a lost connection does not mean starting again.
+A student has drawn the weight correctly, straight down. The normal force also points straight up instead of away from the slope, and friction is missing.
 
-### Marking is done by a teacher
+You start an annotation pass. In red you draw the right direction of the normal force and put pin 1 there: "at a right angle to the surface". Pin 2 goes where friction should be. Then you slide between the drawing and your own solution and check that nothing is overlooked. You enter 2 of 4 marks, as you would for an essay.
 
-There is no automatic marking. You enter the mark and comment as for an essay question, with some help for looking at drawings:
+If a colleague marks as well, they draw in a layer of their own. Both layers can be hidden and shown. The student finds them in the review of the quiz, with the pins and notes.
 
-- Draw on top of the answer in your own layer, called an annotation pass, and place numbered pins with notes
-- Let a second marker add a separate pass on the same attempt
-- Blend the drawing with your model solution using a slider
-- Replay the strokes in the order in which they were drawn
+One more thing I like to use: the replay. It shows the strokes in the order in which they were drawn. You can see whether somebody began with the forces or drew the arrows first and thought afterwards.
 
-Students see the annotations when they review the attempt. The model solution appears for them only if the quiz shows the right answer.
+**What do students draw on?**
 
-### Subjects and tasks
+Blank, squared, dotted or lined paper, or a picture you upload, such as a map without names or a skeleton. They have a pen, a highlighter, lines, arrows, boxes, ellipses, text and symbols like Ω and θ. A shaky circle can be tidied into a clean one. For each question you decide which tools are there, so a test on freehand curves can do without the straight line.
 
-Circuits, force diagrams, molecules, function sketches, labelled biology drawings, map work and simple flow charts are typical. For practice over several rounds, the quiz setting that lets each attempt build on the last also works here: the new attempt starts from the previous drawing.
+**And if the connection drops?**
 
-### Permissions
+The browser keeps a copy of the unfinished drawing and brings it back after a reload. Once the drawing has arrived in Moodle, the copy is deleted. On shared computers an administrator can switch it off, but then a reload may cost the last strokes.
 
-Non-editing teachers, teachers and managers may annotate finished attempts (`qtype/sketch:annotate`). Everyone edits only their own passes. Teachers and managers may also delete passes written by others (`qtype/sketch:deleteanyannotation`). If a quiz uses separate groups, a marker without access to all groups can annotate only the work of students in their own groups. Writing questions follows the normal question bank permissions.
+**Letting them improve it**
 
-### Data protection
+Turn on "Each attempt builds on the last" in the quiz. The next attempt then starts with the old drawing, and the student corrects it after reading your notes. This works well for practice sheets.
 
-Drawings are stored on your site as quiz answers. The plugin adds one table for annotation passes, with the author, the drawing, the notes and the times. Through the Moodle Privacy API these passes can be exported and deleted for the teacher who wrote them and for the student concerned. No data is sent to an outside service. On shared computers, administrators can switch off the draft copy in the browser with the setting Local draft saving.
+**Try your own devices first**
 
-### Setting it up
+I have tested it with 300 students and with mouse, touch and pen events in Chrome, but not with real tablets, not with a real pen and not in Safari. Give five students a practice question on the devices they will use in the exam.
 
-1. Install the plugin and complete the upgrade.
-2. Under Site administration > Plugins > Question types > Sketch and diagram, choose the tools teachers may offer, the symbols and the largest size of a drawing.
-3. In a question bank, create a question of the type Sketch and diagram. Set the size and paper, and add a background image or model solution if you need one.
-4. Preview the question, then add it to a quiz.
+The Moodle App cannot show the question and offers to open the quiz in the browser. Thicker and thinner lines need a stylus and a browser that reports the pressure. Shapes cannot be picked up and moved together afterwards.
 
-### Before you install
+**For administrators**
 
-- Moodle 5.0 or later is required. No other plugin is needed.
-- The Moodle App cannot display the question. Students have to use a browser.
-- A drawing may take up to 512 KB unless you change the limit. A dense diagram needs about 50 to 150 KB. When the limit is reached, the last stroke is refused and the student is told why.
-- Shapes cannot be selected and moved as a group after drawing.
-- Passes by other markers appear after choosing Refresh.
+Upload the plugin, run the upgrade, and look once at Site administration > Plugins > Question types > Sketch and diagram. There you limit the tools for the whole site and the size of a drawing. The limit is 512 KB, and even a dense diagram needs only 50 to 150 KB.
+
+It has no dependencies. Non-editing teachers may annotate too, with separate groups only the work of their own groups.
+
+**Drawings and notes as personal data**
+
+A drawing is a quiz answer and is treated like one. The notes of the markers are saved by the plugin, and the Privacy API exports and deletes them both for the marker and for the student. It also exports the form settings an author used last. Nothing is sent outside your Moodle.
+
+## Pictures
+
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. Sketch and diagram, a Moodle question type. A student has drawn a box on a slope with its forces. In red, a marker corrects the direction of N and adds the missing friction, with two numbered notes. A second marker agrees. The mark, 2 of 4, is given by hand.
+2. A quiz question in physics with a drawing area. On the picture of a box on a slope, a student has drawn two blue arrows and named them normal force and weight = 49 N.
+3. A freehand drawing of an animal cell on dotted paper inside a quiz question. The nucleus, a mitochondrion, the rough ER and the membrane are labelled. The tools are above the drawing.
+4. The grading page. The teacher has drawn two red arrows on the work of the student and set two numbered pins. The notes on the right say what is wrong at pin 1 and pin 2.
+5. The same drawing while the teacher compares it. With the slider in the middle, the model solution in green lies over the faded blue arrows of the student, and friction is only in the green one.
+6. What the student sees in the review of the quiz: the drawing with the red corrections, the notes for both pins, a comment by the teacher and the mark, 2 out of 4.
 
 ## Tags
 
