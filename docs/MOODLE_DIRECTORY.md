@@ -10,49 +10,22 @@ Drawing question type for Moodle 5.0 to 5.3 quizzes: students answer with a circ
 
 ## Description
 
-Draw all forces that act on a box on a slope.
+`Question type` `question/type/sketch`
 
-On paper this takes a student two minutes. In an online quiz it takes a phone, a photo, an upload and some luck with the light, and you open 80 attachments one after another.
+The sheet of paper in the online quiz: students draw a circuit, a force diagram or a cell, and you mark it with a red pen. Sketch and diagram is a Moodle question type and needs no other plugin.
 
-Sketch and diagram is a question type that puts the sheet of paper into the quiz page. Students draw there with a pen, a finger or the mouse. You see the drawing on the normal grading page of the quiz and write on top of it. A person marks every drawing; nothing is graded automatically.
+**Highlights**
 
-**The box on the slope, marked**
+- **Pen, finger or mouse**: with lines, arrows, shapes, text and symbols
+- **Any background**: blank, squared or lined paper, or your own picture to label
+- **Tidy up**: a shaky circle becomes a clean one
+- **Red pen**: draw on the answer and set numbered pins with notes
+- **Compare**: slide between the drawing and your own solution
+- **Replay**: see the strokes in the order in which they were drawn
+- **Two markers**: each has an own layer
+- **Next attempt**: students go on with their old drawing after reading your notes
 
-A student has drawn the weight correctly, straight down. The normal force also points straight up instead of away from the slope, and friction is missing.
-
-You start an annotation pass. In red you draw the right direction of the normal force and put pin 1 there: "at a right angle to the surface". Pin 2 goes where friction should be. Then you slide between the drawing and your own solution and check that nothing is overlooked. You enter 2 of 4 marks, as you would for an essay.
-
-If a colleague marks as well, they draw in a layer of their own. Both layers can be hidden and shown. The student finds them in the review of the quiz, with the pins and notes.
-
-One more thing I like to use: the replay. It shows the strokes in the order in which they were drawn. You can see whether somebody began with the forces or drew the arrows first and thought afterwards.
-
-**What do students draw on?**
-
-Blank, squared, dotted or lined paper, or a picture you upload, such as a map without names or a skeleton. They have a pen, a highlighter, lines, arrows, boxes, ellipses, text and symbols like Ω and θ. A shaky circle can be tidied into a clean one. For each question you decide which tools are there, so a test on freehand curves can do without the straight line.
-
-**And if the connection drops?**
-
-The browser keeps a copy of the unfinished drawing and brings it back after a reload. Once the drawing has arrived in Moodle, the copy is deleted. On shared computers an administrator can switch it off, but then a reload may cost the last strokes.
-
-**Letting them improve it**
-
-Turn on "Each attempt builds on the last" in the quiz. The next attempt then starts with the old drawing, and the student corrects it after reading your notes. This works well for practice sheets.
-
-**Try your own devices first**
-
-I have tested it with 300 students and with mouse, touch and pen events in Chrome, but not with real tablets, not with a real pen and not in Safari. Give five students a practice question on the devices they will use in the exam.
-
-The Moodle App cannot show the question and offers to open the quiz in the browser. Thicker and thinner lines need a stylus and a browser that reports the pressure. Shapes cannot be picked up and moved together afterwards.
-
-**For administrators**
-
-Upload the plugin, run the upgrade, and look once at Site administration > Plugins > Question types > Sketch and diagram. There you limit the tools for the whole site and the size of a drawing. The limit is 512 KB, and even a dense diagram needs only 50 to 150 KB.
-
-It has no dependencies. Non-editing teachers may annotate too, with separate groups only the work of their own groups.
-
-**Drawings and notes as personal data**
-
-A drawing is a quiz answer and is treated like one. The notes of the markers are saved by the plugin, and the Privacy API exports and deletes them both for the marker and for the student. It also exports the form settings an author used last. Nothing is sent outside your Moodle.
+*Limits: Needs Moodle 5.0 or later. Drawings are marked by hand. The Moodle app opens the quiz in the browser. Not yet tried on real tablets, with a real pen or in Safari.*
 
 ## Pictures
 
