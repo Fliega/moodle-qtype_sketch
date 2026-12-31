@@ -10,7 +10,7 @@ Drawing question type for Moodle 5.0 to 5.3 quizzes: students answer with a circ
 
 ## Description
 
-`Question type` `question/type/sketch`
+`Question type [question/type/sketch]`
 
 The sheet of paper in the online quiz: students draw a circuit, a force diagram or a cell, and you mark it with a red pen. Sketch and diagram is a Moodle question type and needs no other plugin.
 
