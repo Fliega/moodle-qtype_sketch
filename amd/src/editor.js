@@ -22,7 +22,7 @@
  * the version the draft was based on.
  *
  * @module     qtype_sketch/editor
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -198,7 +198,8 @@ export const init = async(selector) => {
     // of the quiz may have stored some of the strokes in between. An answer that was stored long after the last stroke here
     // comes from another device, where strokes may have been deleted.
     const draft = config.draftkey ? await drafts.read(config.draftkey) : null;
-    let items = parse(input.value);
+    const stored = input.value;
+    let items = parse(stored);
     let known = [fingerprint(items)];
     const drafted = parse(draft?.json);
     const outdated = draft?.changed && config.answertime * 1000 > draft.changed + MARGIN;
@@ -213,6 +214,9 @@ export const init = async(selector) => {
     }
 
     const difference = clockDifference(config.now);
+    // A drawing from the time before the limit was lowered may still be changed, as on the server.
+    const bytes = (text) => new window.TextEncoder().encode(text).length;
+    const maxbytes = Math.max(config.maxbytes, bytes(stored));
     let draftTimer = null;
     let changed = false;
     let lastChange = null;
@@ -249,7 +253,7 @@ export const init = async(selector) => {
         textLabel: strText,
         onChange: (current) => {
             const json = serialise(current);
-            if (current.length > config.maxitems || new window.TextEncoder().encode(json).length > config.maxbytes) {
+            if (current.length > config.maxitems || bytes(json) > maxbytes) {
                 pad.reject();
                 say(strTooLarge, 'error');
                 return;

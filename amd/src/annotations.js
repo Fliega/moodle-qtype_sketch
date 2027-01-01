@@ -21,7 +21,7 @@
  * work. Other graders' passes appear with Refresh.
  *
  * @module     qtype_sketch/annotations
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,6 +29,7 @@
 import Notification from 'core/notification';
 import Templates from 'core/templates';
 import Pending from 'core/pending';
+import Prefetch from 'core/prefetch';
 import {add as addToast} from 'core/toast';
 import {getStrings} from 'core/str';
 import Sketchpad from 'qtype_sketch/sketchpad';
@@ -47,6 +48,9 @@ const SAVE_DELAY = 1200;
 
 /** @type {number} Delay before the next try when the server does not answer, in ms. */
 const RETRY_DELAY = 15000;
+
+// When the message is needed, there may be no connection to load its window.
+Prefetch.prefetchTemplates(['core/local/modal/alert', 'qtype_sketch/pass_card']);
 
 /** @type {string[]} Error codes of an ended session. */
 const SESSION_ERRORS = ['servicerequireslogin', 'invalidsesskey', 'requireloginerror'];
@@ -75,6 +79,8 @@ class Grading {
         this.editing = null;
         this.pad = null;
         this.timers = new Map();
+        this.sleeping = new Set();
+        this.loggedout = false;
         this.toolbar = root.querySelector('.qtype-sketch-toolbar--grading');
         this.list = root.querySelector('[data-region="passes"]');
     }
@@ -105,6 +111,7 @@ class Grading {
             }
         });
         window.addEventListener('beforeunload', (e) => this.leave(e));
+        document.addEventListener('visibilitychange', () => this.wake());
         this.root.querySelectorAll('[data-action="newpass"], [data-action="refresh"]').forEach((button) => {
             button.disabled = false;
         });
@@ -120,7 +127,7 @@ class Grading {
             const pass = this.passes.get(id);
             const waiting = entry.what.drawing || entry.what.notes;
             const size = new window.TextEncoder().encode(pass.drawing + pass.notes).length;
-            if (entry.failed || (entry.running && waiting) || size > KEEPALIVE / 2) {
+            if (entry.failed || this.loggedout || (entry.running && waiting) || size > KEEPALIVE / 2) {
                 e.preventDefault();
             } else {
                 this.save(id);
@@ -136,8 +143,8 @@ class Grading {
     report(error) {
         if (SESSION_ERRORS.includes(error.errorcode)) {
             Notification.alert(this.strings.notsaved, this.strings.errorsession);
-        } else if (error.errorcode) {
-            Notification.exception(error);
+        } else if (error.errorcode && error.message) {
+            Notification.alert(this.strings.notsaved, error.message);
         } else {
             Notification.alert(this.strings.notsaved, this.strings.errorserver);
         }
@@ -215,12 +222,17 @@ class Grading {
      */
     async renderCard(pass) {
         const {html, js} = await Templates.renderForPromise('qtype_sketch/pass_card', this.cardContext(pass));
+        if (this.passes.get(pass.id) !== pass || this.timers.has(pass.id)) {
+            // Somebody has typed into the card meanwhile.
+            return;
+        }
         const old = this.list.querySelector(`[data-pass-id="${pass.id}"]`);
         if (old) {
             Templates.replaceNode(old, html, js);
         } else {
             Templates.appendNodeContents(this.list, html, js);
         }
+        this.showVisible(pass.id, this.group(pass).style.display !== 'none');
         this.root.querySelector('[data-region="nopasses"]').hidden = this.passes.size > 0;
     }
 
@@ -272,7 +284,7 @@ class Grading {
         }
         const pass = this.passes.get(id);
         const group = this.group(pass);
-        group.style.display = '';
+        this.showVisible(id, true);
         this.editing = id;
         this.pad = new Sketchpad({
             svg: this.svg, layer: group, viewport: this.viewport, width: this.width, height: this.height,
@@ -313,9 +325,19 @@ class Grading {
      * @param {HTMLButtonElement} button
      */
     toggleVisible(id, button) {
-        const visible = button.getAttribute('aria-pressed') !== 'true';
-        button.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        this.showVisible(id, button.getAttribute('aria-pressed') !== 'true');
+    }
+
+    /**
+     * Shows or hides the layer of a pass, and says so on its button.
+     *
+     * @param {number} id
+     * @param {boolean} visible
+     */
+    showVisible(id, visible) {
         this.group(this.passes.get(id)).style.display = visible ? '' : 'none';
+        this.list.querySelector(`[data-pass-id="${id}"] [data-action="togglepass"]`)
+            ?.setAttribute('aria-pressed', visible ? 'true' : 'false');
     }
 
     /**
@@ -327,12 +349,45 @@ class Grading {
     scheduleSave(id, what) {
         const entry = this.timers.get(id) || {what: {}, timer: null, pending: null, running: null, failed: false};
         Object.assign(entry.what, what);
-        window.clearTimeout(entry.timer);
         entry.pending?.resolve();
         entry.pending = new Pending('qtype_sketch/annotations:save');
-        entry.timer = window.setTimeout(() => this.save(id), SAVE_DELAY);
+        this.plan(id, entry, SAVE_DELAY);
         this.timers.set(id, entry);
         this.setSaveState(id, entry.failed ? this.strings.notsaved : this.strings.saving);
+    }
+
+    /**
+     * Saves a pass after a while. Once the login has ended, a page in the background waits until somebody looks at it again.
+     *
+     * Its request would meet the login that is just going on in another tab: Moodle answers it with a new empty session,
+     * and the cookie of that session ends the new login.
+     *
+     * @param {number} id
+     * @param {Object} entry
+     * @param {number} delay In milliseconds.
+     */
+    plan(id, entry, delay) {
+        window.clearTimeout(entry.timer);
+        entry.timer = window.setTimeout(() => {
+            if (this.loggedout && document.hidden) {
+                this.sleeping.add(id);
+                entry.pending?.resolve();
+            } else {
+                this.save(id);
+            }
+        }, delay);
+    }
+
+    /**
+     * Saves what has waited in the background.
+     */
+    wake() {
+        if (document.hidden) {
+            return;
+        }
+        const ids = [...this.sleeping].filter((id) => this.timers.has(id));
+        this.sleeping.clear();
+        ids.forEach((id) => this.save(id));
     }
 
     /**
@@ -393,6 +448,7 @@ class Grading {
                 whole.expectedmodified = timemodified;
             }
             const saved = await call('qtype_sketch_save_annotation', args);
+            this.loggedout = false;
             pass.timemodified = saved.timemodified;
             pass.timestr = saved.timestr;
             entry.failed = false;
@@ -403,6 +459,10 @@ class Grading {
                 this.setSaveState(id, this.strings.saved);
             }
         } catch (error) {
+            if (!this.passes.has(id)) {
+                // The pass was deleted meanwhile.
+                return;
+            }
             entry.what = {...(drawing && {drawing}), ...(notes && {notes}), ...entry.what};
             entry.unanswered = error.errorcode ? null : (entry.unanswered ?? whole);
             this.failed(id, entry, error);
@@ -418,6 +478,7 @@ class Grading {
      */
     failed(id, entry, error) {
         const first = !entry.failed;
+        this.loggedout ||= SESSION_ERRORS.includes(error.errorcode);
         entry.failed = true;
         this.setSaveState(id, this.strings.notsaved);
         if (error.errorcode === 'errorconflict') {
@@ -429,8 +490,7 @@ class Grading {
             this.report(error);
         }
         if (!error.errorcode) {
-            window.clearTimeout(entry.timer);
-            entry.timer = window.setTimeout(() => this.save(id), RETRY_DELAY);
+            this.plan(id, entry, RETRY_DELAY);
         }
     }
 
@@ -453,27 +513,58 @@ class Grading {
      * @param {number} id
      */
     async deletePass(id) {
-        try {
-            await Notification.deleteCancelPromise(this.strings.deletepass, this.strings.deletepass_confirm);
-        } catch {
+        if (this.asking) {
             return;
         }
-        const pending = new Pending('qtype_sketch/annotations:delete');
+        // A second click must not open a second question above the first.
+        this.asking = true;
         try {
-            window.clearTimeout(this.timers.get(id)?.timer);
-            await this.timers.get(id)?.running;
-            this.timers.get(id)?.pending?.resolve();
+            await Notification.deleteCancel(this.strings.deletepass, this.strings.deletepass_confirm, undefined,
+                () => this.removePass(id), () => null);
+        } catch (error) {
+            this.report(error);
+        } finally {
+            this.asking = false;
+        }
+    }
+
+    /**
+     * Deletes a pass on the server and then on the page. If that fails, the pass and its unsaved changes stay.
+     *
+     * @param {number} id
+     */
+    async removePass(id) {
+        const pending = new Pending('qtype_sketch/annotations:delete');
+        const entry = this.timers.get(id);
+        try {
+            window.clearTimeout(entry?.timer);
+            await entry?.running;
+            // The request that has just ended may have planned the next try.
+            window.clearTimeout(entry?.timer);
+            try {
+                await call('qtype_sketch_delete_annotation', {annotationid: id});
+            } catch (error) {
+                if (error.errorcode !== 'errornoannotation') {
+                    throw error;
+                }
+                // Somebody else was faster, or the answer to an earlier request was lost.
+            }
+            const late = this.timers.get(id);
+            window.clearTimeout(late?.timer);
+            late?.pending?.resolve();
             this.timers.delete(id);
             if (this.editing === id) {
                 this.toggleEdit(id);
             }
-            await call('qtype_sketch_delete_annotation', {annotationid: id});
             this.group(this.passes.get(id)).remove();
             this.list.querySelector(`[data-pass-id="${id}"]`)?.remove();
             this.passes.delete(id);
             this.root.querySelector('[data-region="nopasses"]').hidden = this.passes.size > 0;
             addToast(this.strings.passdeleted);
         } catch (error) {
+            if (this.timers.has(id)) {
+                this.scheduleSave(id, {});
+            }
             this.report(error);
         } finally {
             pending.resolve();

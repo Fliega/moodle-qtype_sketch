@@ -20,7 +20,7 @@
     One annotation pass: author, time, layer and edit controls, notes. It is an item of the list in the grading panel;
     "standalone" adds a list around it for showing the card alone, as in the example.
 
-    @copyright 2026 Fliega (https://github.com/Fliega)
+    @copyright 2026 Fliega (http://fliega.com)
     @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
@@ -52,7 +52,7 @@
     {{#grader}}{{#canedit}}
     <label class="visually-hidden" for="qtype-sketch-notes-{{id}}">{{#str}}notes, qtype_sketch{{/str}}</label>
     <textarea class="form-control form-control-sm qtype-sketch-pass-notes" id="qtype-sketch-notes-{{id}}" data-region="notes"
-              rows="3" maxlength="5000" placeholder="{{#str}}notes_placeholder, qtype_sketch{{/str}}">{{notes}}</textarea>
+              rows="3" maxlength="5000" placeholder="{{#cleanstr}}notes_placeholder, qtype_sketch{{/cleanstr}}">{{notes}}</textarea>
     <span class="qtype-sketch-pass-saved small text-body-secondary" data-region="savestate" role="status" aria-live="polite"></span>
     {{/canedit}}{{/grader}}
     {{^grader}}{{#hasnotes}}<p class="qtype-sketch-pass-text">{{notes}}</p>{{/hasnotes}}{{/grader}}

@@ -20,7 +20,7 @@
  * before them, so they cut through earlier ink but never through later strokes.
  *
  * @module     qtype_sketch/model
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

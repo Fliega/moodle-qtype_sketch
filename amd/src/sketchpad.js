@@ -22,7 +22,7 @@
  * canvas are ignored so a resting palm does not draw.
  *
  * @module     qtype_sketch/sketchpad
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -235,21 +235,16 @@ export default class Sketchpad {
             return;
         }
         e.preventDefault();
+        // The label before this one is finished. Not every browser tells a field that is taken away that it lost the focus.
+        this.closeText?.();
         const pt = this.point(e);
         const touch = e.pointerType === 'touch';
         switch (this.tool) {
             case 'text':
-                this.openText(pt);
-                return;
             case 'stamps':
-                if (this.stamp) {
-                    this.commit([...this.items, {id: newId(), k: 'stamp', ...this.round(this.snapped(pt), ['x', 'y']),
-                        s: this.stamp, fs: FONT_SIZES[this.width] * 1.3, c: this.colour, t: Date.now()}]);
-                }
-                return;
             case 'pin':
-                this.commit([...this.items, {id: newId(), k: 'pin', x: Math.round(pt.x), y: Math.round(pt.y),
-                    n: this.items.filter((i) => i.k === 'pin').reduce((max, i) => Math.max(max, i.n), 0) + 1, t: Date.now()}]);
+                // Set when the finger is lifted: it may be the first one of two that zoom.
+                this.active = {tool: this.tool, touch, id: e.pointerId, at: pt};
                 return;
             case 'object_eraser':
                 this.active = {tool: 'object_eraser', touch, id: e.pointerId, removed: new Set(), before: this.items};
@@ -277,7 +272,7 @@ export default class Sketchpad {
      * @param {PointerEvent} e
      */
     pointerMove(e) {
-        if (!this.active || e.pointerId !== this.active.id) {
+        if (!this.active || this.active.at || e.pointerId !== this.active.id) {
             return;
         }
         if (this.active.tool === 'object_eraser') {
@@ -301,7 +296,12 @@ export default class Sketchpad {
      * @param {PointerEvent} e
      */
     pointerUp(e) {
-        if (this.active && e.pointerId === this.active.id) {
+        if (!this.active || e.pointerId !== this.active.id) {
+            return;
+        }
+        if (this.active.at && e.type === 'pointercancel') {
+            this.cancel();
+        } else {
             this.finish();
         }
     }
@@ -385,6 +385,10 @@ export default class Sketchpad {
             return;
         }
         this.active = null;
+        if (a.at) {
+            this.place(a);
+            return;
+        }
         if (this.frame) {
             window.cancelAnimationFrame(this.frame);
             this.frame = null;
@@ -408,6 +412,23 @@ export default class Sketchpad {
             this.commit([...this.items, item]);
         } else {
             this.render();
+        }
+    }
+
+    /**
+     * Sets a symbol or a pin, or opens the field for a label.
+     *
+     * @param {Object} a Tool and place.
+     */
+    place(a) {
+        if (a.tool === 'text') {
+            this.openText(a.at);
+        } else if (a.tool === 'pin') {
+            this.commit([...this.items, {id: newId(), k: 'pin', x: Math.round(a.at.x), y: Math.round(a.at.y),
+                n: this.items.filter((i) => i.k === 'pin').reduce((max, i) => Math.max(max, i.n), 0) + 1, t: Date.now()}]);
+        } else if (this.stamp) {
+            this.commit([...this.items, {id: newId(), k: 'stamp', ...this.round(this.snapped(a.at), ['x', 'y']),
+                s: this.stamp, fs: FONT_SIZES[this.width] * 1.3, c: this.colour, t: Date.now()}]);
         }
     }
 
@@ -521,7 +542,7 @@ export default class Sketchpad {
      * @param {Object} pt Drawing coordinates.
      */
     openText(pt) {
-        this.viewport.querySelector('.qtype-sketch-textinput')?.remove();
+        this.closeText?.();
         const input = document.createElement('input');
         input.type = 'text';
         input.maxLength = 300;
@@ -538,6 +559,7 @@ export default class Sketchpad {
                 return;
             }
             done = true;
+            this.closeText = null;
             // Half of an emoji, cut off by the length limit, would make the whole drawing unreadable.
             const text = input.value.replace(/\p{Surrogate}/gu, '').trim();
             input.remove();
@@ -558,6 +580,7 @@ export default class Sketchpad {
             }
         });
         input.addEventListener('blur', () => commit(true));
+        this.closeText = () => commit(true);
         this.viewport.append(input);
         input.focus();
     }

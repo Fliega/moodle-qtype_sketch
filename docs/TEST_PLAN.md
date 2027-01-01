@@ -46,10 +46,12 @@ course afterwards to remove everything except the people.
 | Unit tests | `vendor/bin/phpunit --testsuite qtype_sketch_testsuite` | no failures, no deprecations |
 | One test | `vendor/bin/phpunit --filter test_repeated_request` | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@qtype_sketch` | all scenarios pass |
+| JavaScript tests | `node --test 'tests/js/*.test.mjs'` in the plugin, with Node 22.15 or newer | `fail 0` |
+| One file of them | `node --test tests/js/marking.test.mjs` | `fail 0` |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 question/type/sketch` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
 
-Cases marked (automatic) are also covered by a unit or browser test.
+Cases marked (automatic) are also covered by one of these tests.
 
 ## Short round
 
@@ -83,6 +85,15 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-27 Go on until "The drawing has reached its size limit" appears. The last stroke is taken back. *Next page* twice
   without a change: all shapes are still there.
 - [ ] TP-28 Second quiz, second attempt: the drawings of the first attempt are there. Object eraser and *Undo* work on them.
+- [ ] TP-69 Two sketch questions and an essay on one page. Write a label in the first drawing, click at once into another
+  place of it and write a second one, then a label in the second drawing. Each one is in its own drawing and complete.
+  (automatic)
+- [ ] TP-70 Phone: choose *Text* or *Stamps*, put one finger down and a second one to zoom. No label and no symbol is left
+  behind. A short tap sets one. (automatic)
+- [ ] TP-71 Hold the space bar for two seconds over the drawing. The page does not scroll. Change to another window while it
+  is held, come back and draw: the view stays where it is. (automatic)
+- [ ] TP-72 Store a drawing of 400 KB, then set the maximum drawing size to 32 KB. In a second attempt that builds on the
+  first, shapes can be deleted; a new one is refused. (automatic)
 
 ## Lost connection and ended session
 
@@ -123,12 +134,22 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-45 Open the same pass in two windows and change it in both. The second one is told that the pass was changed
   elsewhere. After *Refresh*, it shows the other text and can be edited. (automatic)
 - [ ] TP-46 Draw a pass up to the size limit. The last stroke is refused with a message, the pass stays as it was. (automatic)
-- [ ] TP-50 Open the marking window with a slow connection (network limit of the browser) and click *New annotation pass* at once.
+- [ ] TP-56 Open the marking window with a slow connection (network limit of the browser) and click *New annotation pass* at once.
   The button is grey until the page is ready; after that, one click makes one pass.
 - [ ] TP-47 *New annotation pass* with a double click makes one pass.
 - [ ] TP-48 *Compare* fades between the drawing and the model solution of question 2. *Replay* shows the strokes in the order
   in which they were drawn.
 - [ ] TP-49 Delete an own pass, and as teacher a pass of the tutor. Both are asked for confirmation first.
+- [ ] TP-73 Press the delete button of a pass twice quickly. One question appears. Close it with Escape: the pass is still
+  there, and the button asks again. (automatic)
+- [ ] TP-74 Type a note, switch the network off and delete the pass. It stays with the note and says "Not saved". Switch the
+  network on: the note is saved. (automatic)
+- [ ] TP-75 Delete the same pass in two windows. In the second one it disappears too, without an error. (automatic)
+- [ ] TP-76 Hide the pass of the tutor, then press *Refresh annotations*. It stays hidden, and the eye button agrees.
+  (automatic)
+- [ ] TP-77 Log out in a second tab. Type a note in the first one until the message about the session appears, type another
+  word, go back to the second tab at once and log in again slowly. The new login works: it is not ended by the page with the
+  note. (automatic: nothing is sent from a page in the background)
 
 ## Roles
 
@@ -160,6 +181,10 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-68 As `...teacher`, make a new sketch question with 1200 by 800 pixels and dotted paper, and export the data of this
   person under *Data requests*. The user preferences list the default mark, 1200, 800, "Dotted" and the choice for the
   previous attempt. The export of a student has none of them. (automatic)
+- [ ] TP-78 Mark an attempt, edit the question (size 1200 by 800, other tools) and regrade with the new version. The
+  drawing, the mark and the passes are the same. (automatic)
+- [ ] TP-79 Unpack a course backup and write an unknown paper and an unknown tool into `questions.xml`. The restored question
+  opens with blank paper and the known tools. (automatic)
 
 ## Real test
 

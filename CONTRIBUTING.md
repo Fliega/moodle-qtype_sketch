@@ -14,7 +14,7 @@ agreed first. Security problems are reported privately, see [SECURITY.md](SECURI
 2. Limit the change to one topic.
 3. Follow the [Moodle coding style](https://moodledev.io/general/development/policies/codingstyle). Add language strings to
    `lang/en/qtype_sketch.php`, in alphabetical order.
-4. Add or update PHPUnit or Behat tests for the changed behaviour.
+4. Add or update PHPUnit, Behat or JavaScript tests for the changed behaviour.
 5. After changes in `amd/src`, rebuild `amd/build` from the Moodle root with
    `npx grunt amd --root=question/type/sketch`.
 6. Update `CHANGELOG.md`, and `UPGRADING.md` for changes to an API or the database.
@@ -31,6 +31,12 @@ From the Moodle root, after setting up
 ```bash
 vendor/bin/phpunit --testsuite qtype_sketch_testsuite
 php admin/tool/behat/cli/run.php --tags=@qtype_sketch
+```
+
+The tests of the JavaScript need Node 22.15 or newer and no packages. Run them in the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
 ```
 
 The [test plan](docs/TEST_PLAN.md) describes the cases to try by hand and the script that creates realistic data. Add a

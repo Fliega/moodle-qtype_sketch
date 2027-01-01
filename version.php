@@ -20,7 +20,7 @@
  * Supports Moodle 5.0 up to and including 5.3. From 5.1 the code lives under public/question/type/sketch.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -28,8 +28,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_sketch';
-$plugin->version   = 2026122700;
-$plugin->release   = '1.0.6';
+$plugin->version   = 2027010100;
+$plugin->release   = '1.0.7';
 $plugin->requires  = 2025041400;
 $plugin->supported = [500, 503];
 $plugin->maturity  = MATURITY_STABLE;

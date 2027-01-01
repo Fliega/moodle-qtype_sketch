@@ -27,7 +27,7 @@
  * fits again, a zoom the student chose is kept and only the navigator is updated.
  *
  * @module     qtype_sketch/view
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -217,6 +217,11 @@ export const setup = (root, svg, width, height, opts = {}) => {
         if (e.pointerType !== 'touch') {
             return;
         }
+        if (e.isPrimary) {
+            // No other finger is on the screen. One that was lifted outside may still be in the list.
+            touches.clear();
+            gesture = null;
+        }
         touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
         if (touches.size === 2) {
             opts.onGesture?.();
@@ -268,7 +273,8 @@ export const setup = (root, svg, width, height, opts = {}) => {
     }, {passive: false});
 
     root.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' && !e.repeat && !e.target.closest('input, textarea, select, button')) {
+        if (e.code === 'Space' && !e.target.closest('input, textarea, select, button')) {
+            // Also while the key is held down, else the page scrolls away.
             e.preventDefault();
             spaceDown = true;
             root.classList.add('qtype-sketch--panning');
@@ -279,6 +285,12 @@ export const setup = (root, svg, width, height, opts = {}) => {
             spaceDown = false;
             root.classList.remove('qtype-sketch--panning');
         }
+    });
+
+    // The key may be lifted in another window.
+    window.addEventListener('blur', () => {
+        spaceDown = false;
+        root.classList.remove('qtype-sketch--panning');
     });
 
     // The navigator: click or drag to jump.
