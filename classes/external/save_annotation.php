@@ -30,7 +30,7 @@ use qtype_sketch\local\annotations;
  * validated parameters to execute() by position, so a missing optional key would shift later values.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

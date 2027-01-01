@@ -57,20 +57,21 @@ offers to open the quiz in the browser instead.
 ## Quality
 
 <details>
-<summary>36 unit tests, and one stroke with 200,000 movements. Not tried with real tablets and pens, or on Safari.</summary>
+<summary>39 unit tests, and one stroke with 200,000 movements. Not tried with real tablets and pens, or on Safari.</summary>
 
 <br>
 
-| What | How much (version 1.0.6) |
+| What | How much (version 1.0.7) |
 |---|---|
-| Unit tests | 36 tests with 230 checks, Moodle 5.3, PostgreSQL and MariaDB |
-| Browser tests | 5 scenarios with 71 steps in Chrome and Firefox on 5.3 |
+| Unit tests | 39 tests with 247 checks, Moodle 5.3, PostgreSQL and MariaDB |
+| Browser tests | 7 scenarios with 125 steps in Chrome on 5.3; in Firefox with version 1.0.6 |
+| JavaScript tests | 37 tests in Node.js 22, among them pinching, lost answers and an ended login |
 | Drawing (1.0.5) | mouse, touch and pen events in Chrome, 1,000 lines, a drawing at the size limit with 1,104 shapes |
 | Outages (1.0.5) | slow, refusing and silent server, reload, ended session, one attempt on two devices |
 | Trial (1.0.5) | 300 students, 4 questions, two quizzes with 300 attempts each, with marking by hand, backup and restore |
 | Roles (1.0.5) | pages, reports and web services called as manager, teacher, tutor of one group, student and visitor |
 
-Version 1.0.6 only changes when two buttons of the marking page can be used. Not tested: real phones, tablets and pens, Safari,
+Not tested: real phones, tablets and pens, Safari,
 screen readers in this version, and more than 300 students at the same moment. Try your own devices with the
 [test plan](docs/TEST_PLAN.md).
 

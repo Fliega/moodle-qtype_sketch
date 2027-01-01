@@ -18,7 +18,7 @@
  * Site settings of qtype_sketch: which tools teachers may offer, and size limits.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

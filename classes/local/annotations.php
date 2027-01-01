@@ -30,7 +30,7 @@ use qtype_sketch\event\annotation_updated;
  * Updates carry the last known modification time, so two tabs never silently overwrite each other.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -33,7 +33,7 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
  *
  * @package    qtype_sketch
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sketch
@@ -124,5 +124,58 @@ final class question_type_test extends \advanced_testcase {
         $this->assertSame('sketch', $parsed->qtype);
         $this->assertSame(750, $parsed->canvasheight);
         $this->assertSame($data->options->enabledtools, $parsed->enabledtools);
+    }
+
+    /**
+     * A file with questions arrives in another course with its images, and settings that do not exist get a usable value.
+     */
+    public function test_import_into_another_course(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $question = $this->create(['name' => 'Ages A & B', 'canvaswidth' => 1200]);
+        $contextid = $DB->get_field_sql('SELECT c.contextid FROM {question_categories} c
+            JOIN {question_bank_entries} e ON e.questioncategoryid = c.id
+            JOIN {question_versions} v ON v.questionbankentryid = e.id WHERE v.questionid = ?', [$question->id]);
+        foreach (\qtype_sketch::FILEAREAS as $area) {
+            get_file_storage()->create_file_from_string(['contextid' => $contextid, 'component' => 'qtype_sketch',
+                'filearea' => $area, 'itemid' => $question->id, 'filepath' => '/', 'filename' => 'plan & "p".png'], "image $area");
+        }
+        $xml = (new \qformat_xml())->writequestion(\question_bank::load_question_data($question->id));
+        $xml = str_replace(
+            ['<canvasheight>600', '<bgtemplate>grid', '<enabledtools>pen,'],
+            ['<canvasheight>999999', '<bgtemplate>' . str_repeat('x', 50), '<enabledtools>laser,pen,'],
+            $xml
+        );
+
+        $course = $this->getDataGenerator()->create_course();
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
+        $context = \context_module::instance($quiz->cmid);
+        $category = $this->getDataGenerator()->get_plugin_generator('core_question')
+            ->create_question_category(['contextid' => $context->id]);
+        $file = make_request_directory() . '/questions.xml';
+        file_put_contents($file, '<?xml version="1.0" encoding="UTF-8"?><quiz>' . $xml . '</quiz>');
+        $format = new \qformat_xml();
+        $format->setCategory($category);
+        $format->setContexts([$context]);
+        $format->setCourse($course);
+        $format->setFilename($file);
+        $format->setMatchgrades('error');
+        $format->setCatfromfile(false);
+        $format->setContextfromfile(false);
+        $format->setStoponerror(true);
+        ob_start();
+        $done = $format->importpreprocess() && $format->importprocess();
+        $output = ob_get_clean();
+        $this->assertTrue($done, $output);
+
+        $newid = (int)$DB->get_field_sql('SELECT MAX(id) FROM {question}');
+        $copy = \question_bank::load_question($newid);
+        $this->assertSame([1200, 4000, 'blank'], [$copy->canvaswidth, $copy->canvasheight, $copy->bgtemplate]);
+        $this->assertSame(implode(',', \qtype_sketch\local\tools::ALL), $copy->enabledtools);
+        foreach (\qtype_sketch::FILEAREAS as $area) {
+            $files = get_file_storage()->get_area_files($context->id, 'qtype_sketch', $area, $newid, 'id', false);
+            $this->assertSame("image $area", reset($files)->get_content());
+        }
     }
 }

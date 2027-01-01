@@ -33,7 +33,7 @@ require_once($CFG->dirroot . '/question/type/sketch/tests/helper.php');
  *
  * @package    qtype_sketch
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sketch_question
@@ -105,6 +105,12 @@ final class question_test extends \advanced_testcase {
             $this->assertTrue($q->is_same_response($large, $larger));
             $_POST = ['q1:1_answer' => $small['answer']];
             $this->assertFalse($q->is_same_response([], $small));
+            // The app sends its answers in a list.
+            $_POST = ['attemptid' => '5', 'data' => [['name' => 'q1:1_answer', 'value' => $large['answer']]]];
+            $this->assertTrue($q->is_same_response($small, $large));
+            // Nobody could look at a drawing of more than 4 MB, so it is not stored, whatever way it came.
+            $_POST = [];
+            $this->assertTrue($q->is_same_response($small, $drawing(450000)));
         } finally {
             $_POST = [];
         }

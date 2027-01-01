@@ -36,7 +36,7 @@ require_once($CFG->dirroot . '/mod/quiz/locallib.php');
  *
  * @package    qtype_sketch
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \backup_qtype_sketch_plugin
@@ -213,5 +213,12 @@ final class backup_test extends \advanced_testcase {
         $options = $DB->get_record('qtype_sketch_options', ['questionid' => 4711], '*', MUST_EXIST);
         $this->assertEquals(1200, $options->canvaswidth);
         $this->assertEquals(\qtype_sketch::default_options()->canvasheight, $options->canvasheight);
+
+        // A backup that was edited by hand.
+        $DB->delete_records('qtype_sketch_options', ['questionid' => 4711]);
+        $plugin->process_sketch(['id' => 2, 'bgtemplate' => str_repeat('x', 9), 'enabledtools' => 'laser,pen', 'canvaswidth' => 1]);
+        $options = $DB->get_record('qtype_sketch_options', ['questionid' => 4711], '*', MUST_EXIST);
+        $this->assertSame(['blank', 'pen'], [$options->bgtemplate, $options->enabledtools]);
+        $this->assertEquals(200, $options->canvaswidth);
     }
 }

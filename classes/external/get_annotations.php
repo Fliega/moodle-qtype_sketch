@@ -29,7 +29,7 @@ use qtype_sketch\local\annotations;
  * Lists the annotation passes on a question attempt, so graders see each other's work without reloading.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

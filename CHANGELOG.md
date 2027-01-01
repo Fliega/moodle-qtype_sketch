@@ -1,5 +1,28 @@
-<!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
+<!-- Copyright 2026 Fliega (http://fliega.com). GNU GPL v3 or later. -->
 # Changelog
+
+## 1.0.7 (2027-01-01)
+
+Fixed for students:
+
+- Firefox: a label was lost when the next one was started before the first was confirmed.
+- Zooming with two fingers left a label field, a symbol or a pin where the first finger had touched.
+- A finger that was lifted outside of the drawing turned the next touch into a zoom.
+- The page scrolled while the space bar was held to move the view, and the view went on moving after a change of the window.
+- A drawing from before the size limit was lowered could not be made smaller: every change was refused.
+- Drawings of more than 4 MB, which the server cannot read, are refused also when the size limit is set higher.
+
+Fixed for teachers:
+
+- After the session had ended, the page with the notes could end a new login in another tab. It now sends nothing while it
+  is in the background.
+- Error messages showed program lines. They now say in plain words what was not saved and why.
+- A pass that could not be deleted lost the changes that were not saved yet. Deleting a pass somebody else had deleted ended
+  in an error.
+- Two quick clicks on the delete button opened two questions.
+- After *Refresh annotations*, a hidden pass was shown as visible on its button, and text typed in that moment was lost.
+- The hint in the field for notes was cut off at its first quotation mark.
+- Restore: unknown paper and tools in a backup edited by hand are replaced.
 
 ## 1.0.6 (2026-12-27)
 

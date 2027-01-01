@@ -31,7 +31,7 @@ use qtype_sketch\local\tools;
  * reviews, PDFs and printouts work without JavaScript. The editor and grading modules then take over the same SVG.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

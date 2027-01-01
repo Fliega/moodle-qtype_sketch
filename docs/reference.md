@@ -35,7 +35,7 @@
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.6 (stable) |
+| Release | 1.0.7 (stable) |
 | Dependencies | None |
 
 The browser has to support Pointer Events, as all current browsers do. Pen pressure needs a stylus and a browser that

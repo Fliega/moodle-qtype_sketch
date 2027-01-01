@@ -29,7 +29,7 @@ namespace qtype_sketch\local;
  * Format, version 1: {"v":1,"items":[{"id":"a1","k":"ink","d":"M1 2L3 4Z","c":"#1d4ed8","t":1200}, ...]}
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

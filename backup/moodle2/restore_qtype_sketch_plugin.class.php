@@ -18,10 +18,12 @@
  * Restore of sketch questions.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+use qtype_sketch\local\tools;
 
 /**
  * Restores the options of sketch questions and the annotation passes on their attempts.
@@ -31,7 +33,7 @@
  * runs once every attempt is restored and while the id mappings still exist.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -70,8 +72,8 @@ class restore_qtype_sketch_plugin extends restore_qtype_plugin {
             'questionid' => $this->get_new_parentid('question'),
             'canvaswidth' => $qtype::clamp_size((int)($data->canvaswidth ?? $defaults->canvaswidth)),
             'canvasheight' => $qtype::clamp_size((int)($data->canvasheight ?? $defaults->canvasheight)),
-            'bgtemplate' => (string)($data->bgtemplate ?? 'blank'),
-            'enabledtools' => (string)($data->enabledtools ?? $defaults->enabledtools),
+            'bgtemplate' => in_array($data->bgtemplate ?? '', tools::TEMPLATES, true) ? $data->bgtemplate : 'blank',
+            'enabledtools' => implode(',', tools::normalise($data->enabledtools ?? $defaults->enabledtools)),
             'ghostprevious' => (int)($data->ghostprevious ?? 1),
         ];
         $newid = $DB->insert_record('qtype_sketch_options', $record);
@@ -116,7 +118,7 @@ class restore_qtype_sketch_plugin extends restore_qtype_plugin {
                 'drawing' => \qtype_sketch\local\model::parse(
                     (string)($data->drawing ?? ''),
                     \qtype_sketch\local\model::ANNOTATION_KINDS,
-                    \qtype_sketch\local\tools::read_bytes()
+                    tools::read_bytes()
                 )->to_json(),
                 'notes' => (string)($data->notes ?? ''),
                 'color' => \qtype_sketch\local\model::colour($data->color ?? null),

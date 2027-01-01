@@ -18,7 +18,7 @@
  * Question definition for qtype_sketch.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -30,7 +30,7 @@ use qtype_sketch\local\tools;
  * A sketch question: the response is one validated vector drawing, marked manually.
  *
  * @package    qtype_sketch
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -176,8 +176,20 @@ class qtype_sketch_question extends question_with_responses {
      */
     private function is_too_large(array $prevresponse, array $newresponse): bool {
         $answer = (string)($newresponse['answer'] ?? '');
-        return strlen($answer) > max(tools::max_bytes(), strlen((string)($prevresponse['answer'] ?? '')))
-            && in_array($answer, (array)data_submitted(), true);
+        if (strlen($answer) > tools::read_bytes()) {
+            // Nobody could ever look at it.
+            return true;
+        }
+        if (strlen($answer) <= max(tools::max_bytes(), strlen((string)($prevresponse['answer'] ?? '')))) {
+            return false;
+        }
+        // The app sends answers in a list, a page in single fields.
+        $sent = false;
+        $request = (array)data_submitted();
+        array_walk_recursive($request, static function ($value) use ($answer, &$sent): void {
+            $sent = $sent || $value === $answer;
+        });
+        return $sent;
     }
 
     /**
